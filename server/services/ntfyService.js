@@ -8,6 +8,7 @@ import { logActivity } from './activityService.js'
 import { clientDisplayName } from './clientService.js'
 import { agreementDueDate } from './agreementService.js'
 import { countOpenIncidents } from './incidentService.js'
+import { localDate, localTime, tzOffsetMinutes, zonedToUtcMs } from '../utils/timezone.js'
 
 /**
  * ntfy push notifications. Turns the dashboard's "needs attention" counts into
@@ -76,49 +77,6 @@ export function isConfigured () {
 /** True when notifications are configured and switched on. */
 export function isEnabled () {
   return bool(setting('ntfy_enabled')) && isConfigured()
-}
-
-/* ----------------------------- timezone helpers ---------------------------- */
-
-/** Wall-clock parts ({year,month,day,hour,minute}) of an instant in a timezone. */
-function localParts (date, timeZone) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', hour12: false
-  }).formatToParts(date)
-  const o = {}
-  for (const p of parts) o[p.type] = p.value
-  return o
-}
-
-/** Local calendar date (YYYY-MM-DD) of an instant in a timezone. */
-function localDate (date, timeZone) {
-  const o = localParts(date, timeZone)
-  return `${o.year}-${o.month}-${o.day}`
-}
-
-/** Local wall-clock time (HH:MM) of an instant in a timezone. */
-function localTime (date, timeZone) {
-  const o = localParts(date, timeZone)
-  // hour12:false can render midnight as '24' on some platforms — normalise.
-  const hh = o.hour === '24' ? '00' : o.hour
-  return `${hh}:${o.minute}`
-}
-
-/** Minutes a timezone is ahead of UTC at a given instant (handles DST). */
-function tzOffsetMinutes (date, timeZone) {
-  const name = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortOffset' })
-    .formatToParts(date).find(p => p.type === 'timeZoneName')?.value || 'GMT+0'
-  const m = /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(name)
-  if (!m) return 0
-  return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] || 0))
-}
-
-/** UTC instant (ms) for a wall-clock date+time in a timezone. */
-function zonedToUtcMs (dateStr, timeStr, timeZone) {
-  const guess = Date.parse(`${dateStr}T${timeStr}:00Z`)
-  if (Number.isNaN(guess)) return NaN
-  return guess - tzOffsetMinutes(new Date(guess), timeZone) * 60000
 }
 
 /* ------------------------------ live status -------------------------------- */

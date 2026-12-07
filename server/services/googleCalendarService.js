@@ -1,3 +1,4 @@
+import cron from 'node-cron'
 import { sqlite } from '../db/connection.js'
 import config from '../config.js'
 import { ctx } from './_core.js'
@@ -5,6 +6,8 @@ import { encrypt, decrypt } from './cryptoService.js'
 import { getSetting, updateSettings } from './settingsService.js'
 import { getClient, clientDisplayName } from './clientService.js'
 import { logActivity } from './activityService.js'
+import { logger } from './logger.js'
+import { isValidTimeZone, localDate, localTime } from '../utils/timezone.js'
 
 /**
  * Google Calendar one-way push. CareLane mirrors scheduled shifts into the
@@ -15,6 +18,10 @@ import { logActivity } from './activityService.js'
  *
  * Privacy: events carry only a short label (preferred name / initials) and
  * location, never plan/health notes — mirroring how PII is minimised for AI.
+ *
+ * Besides the per-shift push on every create/edit/cancel, a daily sync re-pushes
+ * every upcoming shift at DAILY_SYNC_TIME in the operator timezone, so anything a
+ * failed push or an edit in Google left out of step is put right each morning.
  */
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
@@ -22,6 +29,10 @@ const AUTH_BASE = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const API_BASE = 'https://www.googleapis.com/calendar/v3'
 const TOKEN_KEY = 'google_refresh_token_enc'
+
+/** Local time (HH:MM, operator timezone) of the automatic daily sync. */
+export const DAILY_SYNC_TIME = '08:00'
+const DAILY_SYNC_KEY = 'google_last_daily_sync_date'
 
 // Cached access token (memory only) to avoid refreshing on every event.
 let accessToken = null
@@ -88,6 +99,8 @@ export function status () {
     account_email: getSetting('google_account_email', null),
     calendar_id: getSetting('google_calendar_id', 'primary'),
     timezone: getSetting('google_calendar_timezone', 'Australia/Perth'),
+    daily_sync_time: DAILY_SYNC_TIME,
+    last_daily_sync_date: getSetting(DAILY_SYNC_KEY, null),
     last_synced_at: getSetting('google_last_synced_at', null),
     synced_shifts: connected ? syncedShiftCount() : 0,
     last_sync_error: connected ? currentSyncError() : null
@@ -318,29 +331,84 @@ export async function removeScheduledShift (shift) {
   }
 }
 
+// Set while a bulk sync is pushing, so the daily sync never overlaps a manual one.
+let bulkSyncRunning = false
+
 /**
- * Re-sync every active scheduled shift to Google Calendar (a manual backfill for
- * shifts created before sync was enabled, or to recover after errors). Cancelled
- * and soft-deleted shifts are skipped here — their events are pruned as part of
- * normal CRUD. Runs sequentially to stay gentle on the API.
+ * Re-sync scheduled shifts to Google Calendar: push every active shift, and
+ * remove the event of any cancelled or deleted shift that still carries one (a
+ * removal that failed during normal CRUD). With no `fromDate` it covers every
+ * shift (the manual "Sync all" backfill); the daily sync passes today's date so
+ * it only touches upcoming shifts. Runs sequentially to stay gentle on the API.
+ * @param {{fromDate?:string}} [opts] only shifts on or after this YYYY-MM-DD
  * @returns {Promise<{ok:boolean, total:number, synced:number, failed:number, error?:string}>}
  */
-export async function syncAll () {
+export async function syncAll ({ fromDate = null } = {}) {
   if (!syncEnabled()) return { ok: false, total: 0, synced: 0, failed: 0, error: 'Sync is not connected and enabled' }
   const rows = sqlite.prepare(
-    "SELECT * FROM scheduled_shifts WHERE deleted_at IS NULL AND status != 'cancelled' ORDER BY scheduled_date, start_time, id"
-  ).all()
+    `SELECT * FROM scheduled_shifts
+     WHERE ((deleted_at IS NULL AND status != 'cancelled') OR google_event_id IS NOT NULL)
+       AND (? IS NULL OR scheduled_date >= ?)
+     ORDER BY scheduled_date, start_time, id`
+  ).all(fromDate, fromDate)
   let synced = 0
   let failed = 0
-  for (const row of rows) {
-    const r = await syncScheduledShift(row)
-    if (r && r.ok) synced++
-    else failed++
+  bulkSyncRunning = true
+  try {
+    for (const row of rows) {
+      const r = await syncScheduledShift(row)
+      if (r && r.ok) synced++
+      else failed++
+    }
+  } finally {
+    bulkSyncRunning = false
   }
   // The aggregate result is the source of truth for the banner after a bulk run.
   if (failed > 0) recordSyncError(`${failed} of ${rows.length} shift(s) failed to sync`)
   else clearSyncError()
   return { ok: failed === 0, total: rows.length, synced, failed }
+}
+
+/**
+ * Run the daily sync if it is due: sync is on, the operator's clock has reached
+ * DAILY_SYNC_TIME and it has not already run today. A server that was down at
+ * that time catches up at its first check later the same day. The day is stamped
+ * before syncing so a slow run is never started twice. Never throws.
+ * @param {Date} [now]
+ * @returns {Promise<{ok:boolean, total:number, synced:number, failed:number, error?:string}|null>}
+ *   the sync result, or null when nothing was due
+ */
+export async function maybeRunDailySync (now = new Date()) {
+  try {
+    if (!syncEnabled() || bulkSyncRunning) return null
+    const zone = getSetting('google_calendar_timezone', 'Australia/Perth')
+    if (!isValidTimeZone(zone)) {
+      const message = `Daily sync skipped: "${zone}" is not a valid timezone — fix it in Settings`
+      if (currentSyncError()?.error !== message) recordSyncError(message)
+      return null
+    }
+    if (localTime(now, zone) < DAILY_SYNC_TIME) return null
+    const today = localDate(now, zone)
+    if (getSetting(DAILY_SYNC_KEY, null) === today) return null
+    updateSettings({ [DAILY_SYNC_KEY]: today })
+    const result = await syncAll({ fromDate: today })
+    logActivity('google_calendar', null, null, 'daily_sync', { total: result.total, synced: result.synced, failed: result.failed })
+    logger.info('daily Google Calendar sync', { total: result.total, synced: result.synced, failed: result.failed })
+    return result
+  } catch (err) {
+    logger.error('daily Google Calendar sync failed', { error: String(err.message || err).slice(0, 120) })
+    return null
+  }
+}
+
+/**
+ * Check every minute whether the daily sync is due. The check is a cheap no-op
+ * until Google Calendar is configured, connected and enabled, and it follows the
+ * timezone setting live, so a change takes effect without a restart. Safe to
+ * call once at boot.
+ */
+export function scheduleDailySync () {
+  cron.schedule('* * * * *', () => { maybeRunDailySync() })
 }
 
 // Register this optional integration on the core context so the portable

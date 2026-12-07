@@ -118,6 +118,12 @@ async function saveSettings () {
             <span class="text-mid">Last successful sync</span>
             <span>{{ status.last_synced_at ? new Date(status.last_synced_at).toLocaleString() : 'never' }}</span>
           </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-mid">Automatic sync</span>
+            <span class="text-right">
+              Upcoming shifts daily at {{ status.daily_sync_time }} ({{ status.timezone }})<template v-if="status.last_daily_sync_date"> · last ran {{ status.last_daily_sync_date }}</template>
+            </span>
+          </div>
           <div v-if="status.last_sync_error" class="flex items-start justify-between gap-2">
             <p class="text-danger">
               Last error{{ status.last_sync_error.at ? ' (' + new Date(status.last_sync_error.at).toLocaleString() + ')' : '' }}:

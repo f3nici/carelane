@@ -136,6 +136,13 @@ API docs at `/api/docs`, health at `/healthz`.
   (a protected key). All sync is best-effort and a no-op until configured +
   connected + enabled — shift CRUD never blocks on it. Events carry only a short
   participant label (preferred name/initials) + location, never plan/health notes.
+  Besides the per-shift push on CRUD, a daily sync (`scheduleDailySync`, a
+  `* * * * *` cron check) re-pushes every **upcoming** shift at 08:00
+  (`DAILY_SYNC_TIME`) in the operator timezone, once per local day (stamped in
+  `google_last_daily_sync_date`, catching up later that day if the server was
+  down at 08:00), and prunes events left on cancelled/deleted shifts. The manual
+  "Sync all shifts" button covers every shift, past included. Timezone helpers
+  shared with ntfy live in `server/utils/timezone.js`.
 - Calendar feed (read-only iCal/.ics): `calendarFeedService` exposes each user's
   roster as a subscribable feed any calendar app (Google/Apple/Outlook) can add.
   Auth is a per-user secret token (`users.calendar_feed_token`, unique) carried in

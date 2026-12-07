@@ -141,8 +141,16 @@ docker compose exec carelane printenv | grep GOOGLE   # confirm all three are se
 5. Click **Sync all shifts** to push your existing roster, or just create/edit a
    shift — it will appear on your calendar.
 
+Shifts are pushed as you create, edit or cancel them. On top of that, CareLane
+re-syncs every **upcoming** shift automatically each morning at **8:00 am** in
+the timezone set above, so anything that failed to push (a network blip, an
+expired token you've since reconnected) or was changed or deleted in Google is
+put back in step. If the server was off at 8:00 am, the sync runs as soon as
+it's back up that day. **Sync all shifts** still covers past shifts too.
+
 The status panel shows how many shifts are mirrored, the last successful sync
-time, and the most recent error (with a **Clear** button to dismiss a stale one).
+time, when the daily sync last ran, and the most recent error (with a **Clear**
+button to dismiss a stale one).
 
 ---
 
