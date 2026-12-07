@@ -19,9 +19,10 @@ import { isValidTimeZone, localDate, localTime } from '../utils/timezone.js'
  * Privacy: events carry only a short label (preferred name / initials) and
  * location, never plan/health notes — mirroring how PII is minimised for AI.
  *
- * Besides the per-shift push on every create/edit/cancel, a daily sync re-pushes
- * every upcoming shift at DAILY_SYNC_TIME in the operator timezone, so anything a
- * failed push or an edit in Google left out of step is put right each morning.
+ * Besides the per-shift push on every create/edit/cancel, a daily sync at
+ * DAILY_SYNC_TIME in the operator timezone re-pushes the coming DAILY_REFRESH_DAYS
+ * of shifts and fills any gaps further out, so anything a failed push or an edit
+ * in Google left out of step is put right each morning.
  */
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events'
@@ -33,6 +34,8 @@ const TOKEN_KEY = 'google_refresh_token_enc'
 /** Local time (HH:MM, operator timezone) of the automatic daily sync. */
 export const DAILY_SYNC_TIME = '08:00'
 const DAILY_SYNC_KEY = 'google_last_daily_sync_date'
+/** The daily sync re-pushes every shift in this many days; beyond it, only fixes gaps. */
+export const DAILY_REFRESH_DAYS = 60
 
 // Cached access token (memory only) to avoid refreshing on every event.
 let accessToken = null
@@ -294,7 +297,17 @@ export async function syncScheduledShift (shift) {
     if (!res.ok) throw new Error(`Google event sync failed (${res.status})`)
     const event = await res.json()
     if (event.id && event.id !== existing) {
-      sqlite.prepare('UPDATE scheduled_shifts SET google_event_id = ? WHERE id = ?').run(event.id, shift.id)
+      const { changes } = sqlite.prepare('UPDATE scheduled_shifts SET google_event_id = ? WHERE id = ?').run(event.id, shift.id)
+      // The shift was removed outright (a series edit drops its upcoming
+      // occurrences) while this push was in flight: take the new event back out
+      // rather than leave a phantom shift on the calendar.
+      if (!changes) {
+        await fetch(`${API_BASE}/calendars/${calendarId}/events/${encodeURIComponent(event.id)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        return { ok: true }
+      }
     }
     // Record a heartbeat and clear any stale error banner so the UI reflects a live sync.
     updateSettings({ google_last_synced_at: new Date().toISOString(), google_last_sync_error: null })
@@ -331,56 +344,84 @@ export async function removeScheduledShift (shift) {
   }
 }
 
-// Set while a bulk sync is pushing, so the daily sync never overlaps a manual one.
-let bulkSyncRunning = false
+// Every write to Google runs one at a time through this queue: roster pushes
+// from CRUD and the bulk syncs alike. A new or edited series materialises up to
+// a year of occurrences in one go, and firing those pushes all at once would
+// trip Google's per-user rate limit (and refresh the access token once per
+// request). Serialising also stops a bulk sync from pushing a shift that a
+// queued CRUD push is about to create, which would duplicate its event.
+let pushQueue = Promise.resolve()
+
+/**
+ * Run `task` after every Google write queued before it.
+ * @template T
+ * @param {() => Promise<T>} task
+ * @returns {Promise<T>}
+ */
+function enqueue (task) {
+  const run = pushQueue.then(task)
+  pushQueue = run.catch(() => {})
+  return run
+}
 
 /**
  * Re-sync scheduled shifts to Google Calendar: push every active shift, and
  * remove the event of any cancelled or deleted shift that still carries one (a
- * removal that failed during normal CRUD). With no `fromDate` it covers every
- * shift (the manual "Sync all" backfill); the daily sync passes today's date so
- * it only touches upcoming shifts. Runs sequentially to stay gentle on the API.
- * @param {{fromDate?:string}} [opts] only shifts on or after this YYYY-MM-DD
+ * removal that failed during normal CRUD). With no options it covers every
+ * shift (the manual "Sync all" backfill). The daily sync passes `fromDate`
+ * (today) and `refreshUntil`: shifts up to that date are all re-pushed, while
+ * those further out are only touched when they never reached Google or still
+ * hold a stale event, so a year of rostered shifts isn't rewritten every day.
+ * Runs sequentially, behind any queued pushes, to stay gentle on the API.
+ * @param {{fromDate?:string, refreshUntil?:string}} [opts] YYYY-MM-DD bounds
  * @returns {Promise<{ok:boolean, total:number, synced:number, failed:number, error?:string}>}
  */
-export async function syncAll ({ fromDate = null } = {}) {
-  if (!syncEnabled()) return { ok: false, total: 0, synced: 0, failed: 0, error: 'Sync is not connected and enabled' }
-  const rows = sqlite.prepare(
-    `SELECT * FROM scheduled_shifts
-     WHERE ((deleted_at IS NULL AND status != 'cancelled') OR google_event_id IS NOT NULL)
-       AND (? IS NULL OR scheduled_date >= ?)
-     ORDER BY scheduled_date, start_time, id`
-  ).all(fromDate, fromDate)
-  let synced = 0
-  let failed = 0
-  bulkSyncRunning = true
-  try {
+export function syncAll ({ fromDate = null, refreshUntil = null } = {}) {
+  return enqueue(async () => {
+    if (!syncEnabled()) return { ok: false, total: 0, synced: 0, failed: 0, error: 'Sync is not connected and enabled' }
+    const rows = sqlite.prepare(
+      `SELECT * FROM scheduled_shifts
+       WHERE ((deleted_at IS NULL AND status != 'cancelled') OR google_event_id IS NOT NULL)
+         AND (? IS NULL OR scheduled_date >= ?)
+         AND (? IS NULL OR scheduled_date <= ? OR google_event_id IS NULL
+              OR deleted_at IS NOT NULL OR status = 'cancelled')
+       ORDER BY scheduled_date, start_time, id`
+    ).all(fromDate, fromDate, refreshUntil, refreshUntil)
+    let synced = 0
+    let failed = 0
     for (const row of rows) {
       const r = await syncScheduledShift(row)
       if (r && r.ok) synced++
       else failed++
     }
-  } finally {
-    bulkSyncRunning = false
-  }
-  // The aggregate result is the source of truth for the banner after a bulk run.
-  if (failed > 0) recordSyncError(`${failed} of ${rows.length} shift(s) failed to sync`)
-  else clearSyncError()
-  return { ok: failed === 0, total: rows.length, synced, failed }
+    // The aggregate result is the source of truth for the banner after a bulk run.
+    if (failed > 0) recordSyncError(`${failed} of ${rows.length} shift(s) failed to sync`)
+    else clearSyncError()
+    return { ok: failed === 0, total: rows.length, synced, failed }
+  })
+}
+
+/** YYYY-MM-DD `days` after a YYYY-MM-DD date. */
+function addDays (date, days) {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
 }
 
 /**
  * Run the daily sync if it is due: sync is on, the operator's clock has reached
  * DAILY_SYNC_TIME and it has not already run today. A server that was down at
  * that time catches up at its first check later the same day. The day is stamped
- * before syncing so a slow run is never started twice. Never throws.
+ * before syncing so a slow run is never started twice. Shifts in the next
+ * DAILY_REFRESH_DAYS are all re-pushed; further out, only missing or stale
+ * events are fixed (see {@link syncAll}). Never throws.
  * @param {Date} [now]
  * @returns {Promise<{ok:boolean, total:number, synced:number, failed:number, error?:string}|null>}
  *   the sync result, or null when nothing was due
  */
 export async function maybeRunDailySync (now = new Date()) {
   try {
-    if (!syncEnabled() || bulkSyncRunning) return null
+    if (!syncEnabled()) return null
     const zone = getSetting('google_calendar_timezone', 'Australia/Perth')
     if (!isValidTimeZone(zone)) {
       const message = `Daily sync skipped: "${zone}" is not a valid timezone — fix it in Settings`
@@ -391,7 +432,7 @@ export async function maybeRunDailySync (now = new Date()) {
     const today = localDate(now, zone)
     if (getSetting(DAILY_SYNC_KEY, null) === today) return null
     updateSettings({ [DAILY_SYNC_KEY]: today })
-    const result = await syncAll({ fromDate: today })
+    const result = await syncAll({ fromDate: today, refreshUntil: addDays(today, DAILY_REFRESH_DAYS) })
     logActivity('google_calendar', null, null, 'daily_sync', { total: result.total, synced: result.synced, failed: result.failed })
     logger.info('daily Google Calendar sync', { total: result.total, synced: result.synced, failed: result.failed })
     return result
@@ -412,7 +453,21 @@ export function scheduleDailySync () {
 }
 
 // Register this optional integration on the core context so the portable
-// schedule/recurrence services mirror shift changes to Google Calendar. Hosts
-// that never load this module (e.g. the app) simply leave ctx.googleCalendar
-// unset and the mirror calls become no-ops.
-ctx.googleCalendar = { syncScheduledShift, removeScheduledShift }
+// schedule/recurrence services mirror shift changes to Google Calendar, one
+// push at a time (see pushQueue). Hosts that never load this module (e.g. the
+// app) simply leave ctx.googleCalendar unset and the mirror calls become no-ops.
+//
+// A queued push acts on the shift as it stands when its turn comes, not as it
+// was when queued: by then a series edit may have dropped the occurrence (skip
+// it) or an earlier push may have given it an event id (remove that one).
+const currentShift = id => sqlite.prepare('SELECT * FROM scheduled_shifts WHERE id = ?').get(id)
+ctx.googleCalendar = {
+  syncScheduledShift: shift => enqueue(() => {
+    const row = currentShift(shift.id)
+    return row ? syncScheduledShift(row) : { ok: true }
+  }),
+  removeScheduledShift: shift => enqueue(() => {
+    const row = currentShift(shift.id)
+    return removeScheduledShift(row?.google_event_id ? row : shift)
+  })
+}

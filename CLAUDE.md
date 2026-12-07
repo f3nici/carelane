@@ -114,8 +114,10 @@ API docs at `/api/docs`, health at `/healthz`.
   `in_progress` (clock-in) → `completed` (clock-out, then a linked `shift_notes`
   record is created via `scheduleService.createNoteFromShift`) — or `cancelled`.
   `plan_notes` is encrypted like shift bodies. Recurrence occurrences are
-  materialised into `scheduled_shifts` on a rolling 60-day horizon by a nightly
-  cron (`recurrenceService.scheduleMaterialisation`); cancellations/edits are not
+  materialised into `scheduled_shifts` on a rolling one-year horizon
+  (`HORIZON_DAYS = 365` in core, so an open-ended series always shows a year of
+  upcoming shifts; a series with an `until_date` stops there) by a nightly cron
+  (`recurrenceService.scheduleMaterialisation`); cancellations/edits are not
   re-created. Scheduled shifts are soft-deleted + restorable like other records.
   A series is managed **as a whole** (admin-only, `/schedule/recurrences`): `PUT`
   is "edit them all" — it regenerates every upcoming occurrence from the new rule
@@ -137,12 +139,19 @@ API docs at `/api/docs`, health at `/healthz`.
   connected + enabled — shift CRUD never blocks on it. Events carry only a short
   participant label (preferred name/initials) + location, never plan/health notes.
   Besides the per-shift push on CRUD, a daily sync (`scheduleDailySync`, a
-  `* * * * *` cron check) re-pushes every **upcoming** shift at 08:00
-  (`DAILY_SYNC_TIME`) in the operator timezone, once per local day (stamped in
-  `google_last_daily_sync_date`, catching up later that day if the server was
-  down at 08:00), and prunes events left on cancelled/deleted shifts. The manual
-  "Sync all shifts" button covers every shift, past included. Timezone helpers
-  shared with ntfy live in `server/utils/timezone.js`.
+  `* * * * *` cron check) runs at 08:00 (`DAILY_SYNC_TIME`) in the operator
+  timezone, once per local day (stamped in `google_last_daily_sync_date`,
+  catching up later that day if the server was down at 08:00): it re-pushes
+  every shift in the next 60 days (`DAILY_REFRESH_DAYS`), and further out only
+  pushes shifts that never reached Google and prunes events left on cancelled/
+  deleted shifts, so a year of rostered shifts isn't rewritten daily. The manual
+  "Sync all shifts" button covers every shift, past included. Every Google write
+  (CRUD pushes via `ctx.googleCalendar` and the bulk syncs) runs one at a time
+  through a queue (`pushQueue`) — a new series materialises a year of
+  occurrences at once — and a queued push re-reads the shift when its turn
+  comes, so an occurrence a series edit dropped is skipped (and an event created
+  for one dropped mid-flight is deleted). Timezone helpers shared with ntfy live
+  in `server/utils/timezone.js`.
 - Calendar feed (read-only iCal/.ics): `calendarFeedService` exposes each user's
   roster as a subscribable feed any calendar app (Google/Apple/Outlook) can add.
   Auth is a per-user secret token (`users.calendar_feed_token`, unique) carried in

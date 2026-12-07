@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { freshDb } from './helpers/db.js'
 
-let gcal, settingsService, sqlite, clientId, workerId
+let gcal, settingsService, sqlite, ctx, clientId, workerId
 let fetchMock
 
 const ts = () => new Date().toISOString()
@@ -31,6 +31,7 @@ beforeAll(async () => {
   settingsService = await import('../server/services/settingsService.js')
   const { encrypt } = await import('../server/services/cryptoService.js')
   gcal = await import('../server/services/googleCalendarService.js')
+  ;({ ctx } = await import('../server/services/_core.js'))
 
   // Connected: a stored (encrypted) refresh token.
   sqlite.prepare("INSERT INTO settings (key, value) VALUES ('google_refresh_token_enc', ?)").run(encrypt('refresh-token'))
@@ -45,7 +46,9 @@ beforeEach(() => {
       return { ok: true, status: 200, json: async () => ({ access_token: 'access', expires_in: 3600 }) }
     }
     if (opts.method === 'DELETE') return { ok: true, status: 204, json: async () => ({}) }
-    return { ok: true, status: 200, json: async () => ({ id: `evt-${++n}` }) }
+    // An update keeps the event's id; a create gets a new one.
+    const id = opts.method === 'PUT' ? decodeURIComponent(url.split('/').pop()) : `evt-${++n}`
+    return { ok: true, status: 200, json: async () => ({ id }) }
   })
   global.fetch = fetchMock
   sqlite.exec('DELETE FROM scheduled_shifts')
@@ -129,6 +132,25 @@ describe('googleCalendarService daily sync', () => {
     expect(gcal.status().last_sync_error.error).toMatch(/not a valid timezone/)
   })
 
+  it('re-pushes the next 60 days, but further out only fills gaps', async () => {
+    // 60 days after 2026-07-15 is 2026-09-13.
+    const near = shift('2026-09-13', { google_event_id: 'evt-near' })
+    const farSynced = shift('2026-12-01', { google_event_id: 'evt-far' })
+    const farMissing = shift('2026-12-02')
+    shift('2026-12-03', { status: 'cancelled', google_event_id: 'evt-far-stale' })
+
+    const res = await gcal.maybeRunDailySync(PERTH_0800)
+    expect(res).toMatchObject({ ok: true, total: 3, synced: 3 })
+
+    const calls = eventCalls()
+    expect(calls.filter(([, o]) => o.method === 'PUT').map(([u]) => u)).toEqual([expect.stringMatching(/\/events\/evt-near$/)])
+    expect(calls.filter(([, o]) => o.method === 'POST')).toHaveLength(1)
+    expect(calls.filter(([, o]) => o.method === 'DELETE').map(([u]) => u)).toEqual([expect.stringMatching(/\/events\/evt-far-stale$/)])
+    expect(eventId(near)).toBe('evt-near')
+    expect(eventId(farSynced)).toBe('evt-far')
+    expect(eventId(farMissing)).toMatch(/^evt-/)
+  })
+
   it('records failures on the sync-error banner', async () => {
     shift('2026-07-15')
     global.fetch = vi.fn(async (url) => url.startsWith('https://oauth2.googleapis.com/token')
@@ -148,5 +170,68 @@ describe('googleCalendarService.syncAll (manual)', () => {
     expect(res).toMatchObject({ ok: true, total: 2, synced: 2 })
     expect(eventId(past)).toMatch(/^evt-/)
     expect(eventId(future)).toMatch(/^evt-/)
+  })
+})
+
+describe('googleCalendarService roster pushes', () => {
+  it('sends pushes from roster changes to Google one at a time', async () => {
+    let inFlight = 0
+    let maxInFlight = 0
+    let n = 0
+    global.fetch = vi.fn(async (url) => {
+      inFlight++
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      await new Promise(resolve => setTimeout(resolve, 5))
+      inFlight--
+      if (url.startsWith('https://oauth2.googleapis.com/token')) {
+        return { ok: true, status: 200, json: async () => ({ access_token: 'access', expires_in: 3600 }) }
+      }
+      return { ok: true, status: 200, json: async () => ({ id: `evt-q${++n}` }) }
+    })
+    const ids = ['2026-08-03', '2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31'].map(d => shift(d))
+    // As a new series does: fire-and-forget, all at once.
+    await Promise.all(ids.map(id => ctx.googleCalendar.syncScheduledShift({ id })))
+    expect(maxInFlight).toBe(1)
+    expect(ids.every(id => /^evt-q/.test(eventId(id)))).toBe(true)
+  })
+
+  it('skips a queued push for a shift removed before its turn', async () => {
+    const id = shift('2026-08-03')
+    const pending = ctx.googleCalendar.syncScheduledShift({ id })
+    sqlite.prepare('DELETE FROM scheduled_shifts WHERE id = ?').run(id)
+    await pending
+    expect(eventCalls()).toHaveLength(0)
+  })
+
+  it('takes back an event created for a shift removed while the push was in flight', async () => {
+    const id = shift('2026-08-03')
+    global.fetch = fetchMock = vi.fn(async (url, opts = {}) => {
+      if (url.startsWith('https://oauth2.googleapis.com/token')) {
+        return { ok: true, status: 200, json: async () => ({ access_token: 'access', expires_in: 3600 }) }
+      }
+      if (opts.method === 'POST') {
+        // A series edit drops the occurrence while Google is creating its event.
+        sqlite.prepare('DELETE FROM scheduled_shifts WHERE id = ?').run(id)
+        return { ok: true, status: 200, json: async () => ({ id: 'evt-orphan' }) }
+      }
+      return { ok: true, status: 204, json: async () => ({}) }
+    })
+    await ctx.googleCalendar.syncScheduledShift({ id })
+    const del = eventCalls().filter(([, o]) => o.method === 'DELETE')
+    expect(del.map(([u]) => u)).toEqual([expect.stringMatching(/\/events\/evt-orphan$/)])
+  })
+
+  it('removes the event an earlier queued push gave the shift', async () => {
+    const id = shift('2026-08-03')
+    // The removal was queued with a row read before the create had stored its event id.
+    const staleRow = sqlite.prepare('SELECT * FROM scheduled_shifts WHERE id = ?').get(id)
+    await ctx.googleCalendar.syncScheduledShift({ id })
+    const created = eventId(id)
+    expect(created).toMatch(/^evt-/)
+    sqlite.prepare("UPDATE scheduled_shifts SET status = 'cancelled' WHERE id = ?").run(id)
+    await ctx.googleCalendar.removeScheduledShift(staleRow)
+    const del = eventCalls().filter(([, o]) => o.method === 'DELETE')
+    expect(del.map(([u]) => u)).toEqual([expect.stringMatching(new RegExp(`/events/${created}$`))])
+    expect(eventId(id)).toBe(null)
   })
 })
