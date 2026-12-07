@@ -28,9 +28,9 @@ async function newSeries (over = {}) {
   return res.body.data
 }
 
-/** The series' live (undeleted) occurrences, oldest first. */
+/** The series' live (undeleted) occurrences, oldest first (the horizon is a year). */
 async function occurrencesOf (recurrenceId) {
-  const res = await agent.get('/api/v1/schedule').query({ from: day(0), to: day(90) })
+  const res = await agent.get('/api/v1/schedule').query({ from: day(0), to: day(400) })
   return res.body.data.filter(s => s.recurrence_id === recurrenceId)
 }
 
