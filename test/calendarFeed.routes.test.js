@@ -138,4 +138,16 @@ describe('iCal calendar feed', () => {
   it('requires authentication to manage the feed', async () => {
     expect((await request(app).get('/api/v1/schedule/calendar-feed')).status).toBe(401)
   })
+
+  it('ends an overnight shift on the following day', async () => {
+    const day = daysFromNow(20)
+    const next = daysFromNow(21)
+    await admin.agent.post('/api/v1/schedule').set('x-csrf-token', admin.csrf)
+      .send({ client_id: adminClient.id, scheduled_date: day, start_time: '22:00', end_time: '06:00' })
+    const gen = await admin.agent.post('/api/v1/schedule/calendar-feed/rotate').set('x-csrf-token', admin.csrf)
+    const feed = await request(app).get(`/calendar/${tokenOf(gen.body.data.url)}.ics`)
+    expect(feed.text).toMatch(new RegExp(`DTSTART;TZID=[^:]+:${day.replace(/-/g, '')}T220000`))
+    // DTEND must not precede DTSTART — it falls on the next calendar day.
+    expect(feed.text).toMatch(new RegExp(`DTEND;TZID=[^:]+:${next.replace(/-/g, '')}T060000`))
+  })
 })

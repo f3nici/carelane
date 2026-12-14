@@ -81,3 +81,20 @@ export function zonedToUtcMs (dateStr, timeStr, timeZone) {
   if (Number.isNaN(guess)) return NaN
   return guess - tzOffsetMinutes(new Date(guess), timeZone) * 60000
 }
+
+/**
+ * Calendar date a timed shift ends on. A shift whose end time is not after its
+ * start time runs overnight (matching the note duration rule, which adds 24h
+ * when end <= start), so it ends on the following day — otherwise a calendar
+ * event would end before it starts.
+ * @param {string} dateStr YYYY-MM-DD the shift starts on
+ * @param {string} startTime HH:MM
+ * @param {string} endTime HH:MM
+ * @returns {string} YYYY-MM-DD
+ */
+export function shiftEndDate (dateStr, startTime, endTime) {
+  if (!startTime || !endTime || endTime > startTime) return dateStr
+  const next = new Date(`${dateStr}T00:00:00Z`)
+  next.setUTCDate(next.getUTCDate() + 1)
+  return next.toISOString().slice(0, 10)
+}

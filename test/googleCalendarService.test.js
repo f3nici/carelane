@@ -235,3 +235,19 @@ describe('googleCalendarService roster pushes', () => {
     expect(eventId(id)).toBe(null)
   })
 })
+
+describe('googleCalendarService event times', () => {
+  it('ends an overnight shift on the following day', async () => {
+    const id = sqlite.prepare(
+      `INSERT INTO scheduled_shifts (client_id, worker_id, scheduled_date, start_time, end_time, status, created_at)
+       VALUES (?, ?, '2026-07-15', '22:00', '06:00', 'scheduled', ?)`
+    ).run(clientId, workerId, ts()).lastInsertRowid
+    const row = sqlite.prepare('SELECT * FROM scheduled_shifts WHERE id = ?').get(id)
+    const res = await gcal.syncScheduledShift(row)
+    expect(res.ok).toBe(true)
+    const body = JSON.parse(eventCalls()[0][1].body)
+    expect(body.start.dateTime).toBe('2026-07-15T22:00:00')
+    // Google rejects an event whose end precedes its start.
+    expect(body.end.dateTime).toBe('2026-07-16T06:00:00')
+  })
+})
