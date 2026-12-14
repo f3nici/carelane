@@ -142,6 +142,10 @@ router.get('/:id/export.zip', requireAdmin, demoLock, async (req, res, next) => 
     })
     logActivity('client', id, req.session.userId, 'exported', { format: 'zip' })
 
+    // The summary PDF is a plaintext copy of the whole record and is only needed
+    // while the archive streams — remove it once the response is done (sent or
+    // aborted) so exports don't accumulate unencrypted on disk.
+    res.on('close', () => fs.rm(pdfPath(pdfFilename), { force: true }, () => {}))
     res.attachment(`participant-${id}-export.zip`)
     const archive = new ZipArchive({ zlib: { level: 9 } })
     archive.on('error', err => next(err))
