@@ -26,8 +26,8 @@ onMounted(load)
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">Reports</h1>
       <div class="flex items-center gap-2">
-        <button class="btn-ghost text-xs" :class="showArchived ? '!bg-primary/20 !text-white' : ''" @click="showArchived = !showArchived; page = 1">{{ showArchived ? 'Viewing archived' : 'Show archived' }}</button>
-        <router-link v-if="auth.isAdmin" to="/reports/new" class="btn-primary">+ New report</router-link>
+        <button class="btn-ghost text-xs" :class="showArchived ? 'is-selected' : ''" @click="showArchived = !showArchived; page = 1">{{ showArchived ? 'Viewing archived' : 'Show archived' }}</button>
+        <router-link v-if="auth.isAdmin" to="/reports/new" class="btn-primary fab">+ New report</router-link>
       </div>
     </div>
     <p v-if="!reports.length" class="text-sm text-mid">No reports yet.</p>

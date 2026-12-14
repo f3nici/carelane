@@ -36,12 +36,12 @@ watch(aiActive, on => { if (!on && tab.value === 'templates') setTab('agreements
 
 <template>
   <div class="space-y-6">
-    <div class="flex gap-1 border-b border-white/10 overflow-x-auto">
+    <div class="tabs">
       <button
         v-for="t in tabs"
         :key="t.key"
-        class="px-4 py-2 text-sm border-b-2 -mb-px whitespace-nowrap transition-colors"
-        :class="tab === t.key ? 'border-primary text-white' : 'border-transparent text-mid hover:text-white'"
+        class="tab"
+        :class="tab === t.key ? 'is-active' : ''"
         @click="setTab(t.key)"
       >{{ t.label }}</button>
     </div>

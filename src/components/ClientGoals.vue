@@ -133,7 +133,7 @@ async function removeProgress (goalId, noteId) {
       <button v-if="!readonly" class="btn-primary" @click="startNew">+ New goal</button>
     </div>
 
-    <form v-if="showNew" class="rounded-lg border border-white/10 p-4 mb-4 space-y-3" @submit.prevent="saveGoal">
+    <form v-if="showNew" class="rounded-lg border border-fg/10 p-4 mb-4 space-y-3" @submit.prevent="saveGoal">
       <p class="text-sm font-medium">{{ editingId ? 'Edit goal' : 'New goal' }}</p>
       <div><label class="label">Goal *</label><input v-model="form.title" class="input" placeholder="e.g. Travel independently by bus" required /></div>
       <div><label class="label">Description</label><textarea v-model="form.description" class="input" rows="2" placeholder="What does success look like?" /></div>
@@ -156,13 +156,13 @@ async function removeProgress (goalId, noteId) {
     <p v-if="!goals.length" class="text-sm text-mid">No goals yet. Add the participant's NDIS goals to demonstrate outcomes over time.</p>
 
     <ul class="space-y-3">
-      <li v-for="g in goals" :key="g.id" class="rounded-lg border border-white/10">
+      <li v-for="g in goals" :key="g.id" class="rounded-lg border border-fg/10">
         <div class="p-3 flex items-start justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="font-medium">{{ g.title }}</span>
               <StatusBadge :status="g.status" />
-              <span v-if="g.category" class="pill bg-white/10 text-mid">{{ g.category }}</span>
+              <span v-if="g.category" class="pill bg-tonal text-mid">{{ g.category }}</span>
             </div>
             <p v-if="g.description" class="text-sm text-mid mt-1 whitespace-pre-wrap">{{ g.description }}</p>
             <p class="text-xs text-mid mt-1">
@@ -180,7 +180,7 @@ async function removeProgress (goalId, noteId) {
           </div>
         </div>
 
-        <div v-if="expanded[g.id]" class="border-t border-white/10 p-3 space-y-3">
+        <div v-if="expanded[g.id]" class="border-t border-fg/10 p-3 space-y-3">
           <ul v-if="expanded[g.id].progress?.length" class="space-y-2">
             <li v-for="p in expanded[g.id].progress" :key="p.id" class="text-sm flex items-start justify-between gap-3">
               <div class="min-w-0">
@@ -193,7 +193,7 @@ async function removeProgress (goalId, noteId) {
           </ul>
           <p v-else class="text-sm text-mid">No progress notes yet.</p>
 
-          <div v-if="progressForm[g.id] && !readonly" class="rounded-lg bg-white/5 p-3 space-y-2">
+          <div v-if="progressForm[g.id] && !readonly" class="rounded-lg bg-fg/5 p-3 space-y-2">
             <div class="grid sm:grid-cols-3 gap-2">
               <div><label class="label">Date</label><input v-model="progressForm[g.id].note_date" type="date" class="input" /></div>
               <div>

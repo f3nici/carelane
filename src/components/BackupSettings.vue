@@ -75,7 +75,7 @@ function formatSize (bytes) {
       <p v-else class="text-success">✓ Latest backup {{ freshness.age_hours }}h ago · {{ freshness.count }} snapshot(s) retained.</p>
     </div>
 
-    <ul v-if="backups.length" class="divide-y divide-white/10">
+    <ul v-if="backups.length" class="divide-y divide-fg/10">
       <li v-for="b in backups" :key="b.db" class="py-2 flex items-center justify-between gap-3 text-sm">
         <div class="min-w-0">
           <p class="font-mono text-xs truncate">{{ b.db }}<span v-if="b.uploads" class="text-mid"> + uploads</span></p>

@@ -113,18 +113,18 @@ async function deactivate (id) {
     <div class="card !p-0 overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
-          <tr class="text-left text-xs text-mid border-b border-white/10">
-            <th class="p-3 cursor-pointer select-none hover:text-white" @click="sortBy('code')">Code<span v-if="sortKey === 'code'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
-            <th class="p-3 cursor-pointer select-none hover:text-white" @click="sortBy('name')">Name<span v-if="sortKey === 'name'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
-            <th class="p-3 cursor-pointer select-none hover:text-white" @click="sortBy('unit')">Unit<span v-if="sortKey === 'unit'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
-            <th class="p-3 cursor-pointer select-none hover:text-white" @click="sortBy('price_cap_standard')">Cap (std)<span v-if="sortKey === 'price_cap_standard'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
-            <th class="p-3 cursor-pointer select-none hover:text-white" @click="sortBy('price_guide_version')">Guide<span v-if="sortKey === 'price_guide_version'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
-            <th class="p-3 cursor-pointer select-none hover:text-white" @click="sortBy('active')">Status<span v-if="sortKey === 'active'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
+          <tr class="text-left text-xs text-mid border-b border-fg/10">
+            <th class="p-3 cursor-pointer select-none hover:text-fg" @click="sortBy('code')">Code<span v-if="sortKey === 'code'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
+            <th class="p-3 cursor-pointer select-none hover:text-fg" @click="sortBy('name')">Name<span v-if="sortKey === 'name'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
+            <th class="p-3 cursor-pointer select-none hover:text-fg" @click="sortBy('unit')">Unit<span v-if="sortKey === 'unit'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
+            <th class="p-3 cursor-pointer select-none hover:text-fg" @click="sortBy('price_cap_standard')">Cap (std)<span v-if="sortKey === 'price_cap_standard'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
+            <th class="p-3 cursor-pointer select-none hover:text-fg" @click="sortBy('price_guide_version')">Guide<span v-if="sortKey === 'price_guide_version'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
+            <th class="p-3 cursor-pointer select-none hover:text-fg" @click="sortBy('active')">Status<span v-if="sortKey === 'active'"> {{ sortDir === 'asc' ? '▲' : '▼' }}</span></th>
             <th class="p-3"></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in codes" :key="c.id" class="border-b border-white/5 hover:bg-white/5">
+          <tr v-for="c in codes" :key="c.id" class="border-b border-fg/5 hover:bg-fg/5">
             <td class="p-3 font-mono text-xs">{{ c.code }}</td>
             <td class="p-3">{{ c.name }}</td>
             <td class="p-3">{{ c.unit }}</td>

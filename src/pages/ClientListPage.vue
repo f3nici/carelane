@@ -30,7 +30,7 @@ onMounted(load)
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">Clients</h1>
-      <router-link v-if="auth.isAdmin" to="/clients/new" class="btn-primary">+ New client</router-link>
+      <router-link v-if="auth.isAdmin" to="/clients/new" class="btn-primary fab">+ New client</router-link>
     </div>
     <input v-model="q" class="input max-w-md" placeholder="Search preferred name, suburb, postcode or NDIS number…" />
     <p v-if="!clients.length" class="text-mid text-sm">No clients found.</p>

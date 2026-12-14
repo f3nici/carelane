@@ -39,8 +39,8 @@ async function run () {
 <template>
   <div class="card space-y-4">
     <div class="flex gap-2">
-      <button class="btn-ghost text-xs" :class="mode === 'search' ? '!bg-primary/20 !text-white' : ''" @click="mode = 'search'">Search (local)</button>
-      <button v-if="aiActive" class="btn-ghost text-xs" :class="mode === 'ask' ? '!bg-primary/20 !text-white' : ''" @click="mode = 'ask'">Ask (Claude, grounded)</button>
+      <button class="btn-ghost text-xs" :class="mode === 'search' ? 'is-selected' : ''" @click="mode = 'search'">Search (local)</button>
+      <button v-if="aiActive" class="btn-ghost text-xs" :class="mode === 'ask' ? 'is-selected' : ''" @click="mode = 'ask'">Ask (Claude, grounded)</button>
     </div>
     <form class="flex gap-2" @submit.prevent="run">
       <input v-model="q" class="input" :placeholder="mode === 'ask' ? 'Ask a question about your NDIS documents…' : 'Search guidelines and policies…'" />
@@ -49,7 +49,7 @@ async function run () {
     <p v-if="mode === 'ask'" class="text-xs text-mid">Only the top matching excerpts are sent to Claude; answers cite document and page.</p>
 
     <div v-if="answer" class="space-y-3">
-      <div class="text-sm space-y-2" v-html="renderMarkdown(answer)" />
+      <div class="prose-cl text-sm space-y-2" v-html="renderMarkdown(answer)" />
       <div v-if="sources.length">
         <h4 class="text-xs font-semibold text-mid uppercase mb-1">Sources</h4>
         <ul class="space-y-1 text-xs text-mid">
@@ -62,7 +62,7 @@ async function run () {
     </div>
 
     <ul v-if="results.length" class="space-y-3">
-      <li v-for="(r, i) in results" :key="i" class="text-sm border-b border-white/5 pb-2">
+      <li v-for="(r, i) in results" :key="i" class="text-sm border-b border-fg/5 pb-2">
         <p class="text-xs mb-1">
           <span class="text-accent">{{ r.title }} · page {{ r.page }}</span><span v-if="r.score" class="text-mid"> · {{ (r.score * 100).toFixed(0) }}% match</span>
           <a class="text-accent hover:underline ml-1" :href="`/api/v1/documents/${r.document_id}/file`" target="_blank" rel="noopener">(download)</a>

@@ -54,8 +54,8 @@ async function clearError () {
     <div class="flex items-center justify-between gap-3">
       <h3 class="font-semibold">Square invoicing</h3>
       <span v-if="status.configured && status.enabled" class="pill bg-success/15 text-success">On</span>
-      <span v-else-if="status.configured" class="pill bg-white/10 text-mid">Off</span>
-      <span v-else class="pill bg-white/10 text-mid">Not configured</span>
+      <span v-else-if="status.configured" class="pill bg-tonal text-mid">Off</span>
+      <span v-else class="pill bg-tonal text-mid">Not configured</span>
     </div>
 
     <p class="text-xs text-mid">
@@ -74,7 +74,7 @@ async function clearError () {
         <span v-if="status.location_name"> · Location: {{ status.location_name }}</span>
       </p>
 
-      <div class="rounded-lg bg-white/5 p-3 text-sm space-y-1">
+      <div class="rounded-lg bg-fg/5 p-3 text-sm space-y-1">
         <div class="flex justify-between gap-3">
           <span class="text-mid">Draft invoices created</span>
           <span>{{ status.invoice_count }}</span>

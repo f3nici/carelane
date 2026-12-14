@@ -112,7 +112,7 @@ function changePage (delta) {
     <div class="card overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
-          <tr class="text-left text-mid border-b border-white/10">
+          <tr class="text-left text-mid border-b border-fg/10">
             <th class="py-2 pr-4 font-medium">When</th>
             <th class="py-2 pr-4 font-medium">Action</th>
             <th class="py-2 pr-4 font-medium">Entity</th>
@@ -121,7 +121,7 @@ function changePage (delta) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in rows" :key="r.id" class="border-b border-white/5 align-top">
+          <tr v-for="r in rows" :key="r.id" class="border-b border-fg/5 align-top">
             <td class="py-2 pr-4 whitespace-nowrap text-mid">{{ new Date(r.created_at).toLocaleString() }}</td>
             <td class="py-2 pr-4 whitespace-nowrap font-medium" :class="actionColors[r.action] || 'text-mid'">{{ r.action }}</td>
             <td class="py-2 pr-4 whitespace-nowrap">{{ r.entity_type }}<template v-if="r.entity_id"> #{{ r.entity_id }}</template></td>
@@ -129,10 +129,10 @@ function changePage (delta) {
             <td class="py-2 text-xs text-mid">
               <ul v-if="changesOf(r.parsed).length" class="space-y-0.5">
                 <li v-for="c in changesOf(r.parsed)" :key="c.field">
-                  <span class="text-white/80">{{ humanizeField(c.field) }}:</span>
+                  <span class="text-fg/80">{{ humanizeField(c.field) }}:</span>
                   <span class="line-through opacity-60">{{ formatValue(c.from) }}</span>
                   <span class="mx-1">→</span>
-                  <span class="text-white">{{ formatValue(c.to) }}</span>
+                  <span class="text-fg">{{ formatValue(c.to) }}</span>
                 </li>
               </ul>
               <span v-else>{{ extraDetails(r.parsed) }}</span>

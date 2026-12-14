@@ -93,25 +93,25 @@ defineExpose({ show })
 
 <template>
   <teleport to="body">
-    <div v-if="open" class="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh] bg-black/60" @click.self="close">
-      <div class="card max-w-lg w-full !p-0 overflow-hidden">
-        <div class="flex items-center gap-2 px-4 border-b border-white/10">
+    <div v-if="open" class="scrim is-top" @click.self="close">
+      <div class="sheet md:max-w-lg !p-0 !pt-4 md:!pt-0 overflow-hidden" role="dialog" aria-modal="true" aria-label="Search clients">
+        <div class="flex items-center gap-3 px-5 min-h-[56px] border-b border-fg/10">
           <svg class="h-4 w-4 shrink-0 text-mid" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.3-4.3M11 18a7 7 0 110-14 7 7 0 010 14z" /></svg>
           <input
             ref="inputEl"
             v-model="q"
             type="text"
             placeholder="Search clients by name, suburb, postcode or NDIS number…"
-            class="flex-1 bg-transparent py-3 text-sm outline-none placeholder:text-mid"
+            class="flex-1 bg-transparent py-3 text-base outline-none placeholder:text-mid"
           />
-          <span class="text-xs text-mid">Esc</span>
+          <span class="hidden md:inline text-xs text-mid">Esc</span>
         </div>
         <ul v-if="results.length" class="max-h-80 overflow-y-auto py-1">
           <li
             v-for="(c, i) in results"
             :key="c.id"
-            class="px-4 py-2.5 cursor-pointer flex items-center justify-between gap-3"
-            :class="i === active ? 'bg-primary/20' : 'hover:bg-white/5'"
+            class="px-5 py-3 cursor-pointer flex items-center justify-between gap-3"
+            :class="i === active ? 'bg-indicator text-on-indicator' : 'hover:bg-fg/5'"
             @mouseenter="active = i"
             @click="choose(c)"
           >

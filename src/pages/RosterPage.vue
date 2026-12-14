@@ -123,7 +123,7 @@ function goWriteNote (scheduledId) {
   <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">Roster</h1>
-      <button v-if="auth.isAdmin" class="btn-primary" @click="openNew()">+ Schedule shift</button>
+      <button v-if="auth.isAdmin" class="btn-primary fab" @click="openNew()">+ Schedule shift</button>
     </div>
 
     <!-- Currently clocked-in banner -->
@@ -158,7 +158,7 @@ function goWriteNote (scheduledId) {
         <p v-if="!upcoming.length" class="text-sm text-mid">Nothing scheduled. Click a day to add a shift.</p>
         <ul class="space-y-2">
           <li v-for="s in upcoming" :key="s.id">
-            <button class="w-full text-left text-sm flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5" @click="openExisting(s)">
+            <button class="w-full text-left text-sm flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-fg/5" @click="openExisting(s)">
               <span class="min-w-0">
                 <span class="block truncate"><span v-if="s.recurrence_id" title="Repeating appointment">🔁 </span>{{ s.client_display_name }}</span>
                 <span class="text-xs text-mid">{{ s.scheduled_date }}<template v-if="s.start_time"> · {{ s.start_time }}–{{ s.end_time || '?' }}</template></span>
@@ -206,20 +206,30 @@ function goWriteNote (scheduledId) {
 </template>
 
 <style scoped>
-/* Tint vue-cal to match the dark CareLane theme. */
+/* vue-cal in the CareLane palette: the calendar sits on its card, today and the
+   selected day in the tonal indicator, events as rounded chips. */
 .carelane-cal :deep(.vuecal__header),
 .carelane-cal :deep(.vuecal__cell),
 .carelane-cal :deep(.vuecal__bg) { background: transparent; color: inherit; }
-.carelane-cal :deep(.vuecal__title-bar) { background: rgba(255, 255, 255, 0.04); }
-.carelane-cal :deep(.vuecal__cell--today) { background: rgba(37, 99, 235, 0.12); }
-.carelane-cal :deep(.vuecal__cell--selected) { background: rgba(37, 99, 235, 0.18); }
-.carelane-cal :deep(.vuecal__cell--out-of-scope) { color: #666; }
+.carelane-cal :deep(.vuecal__title-bar) { background: rgb(var(--c-raised)); border-radius: 12px; min-height: 48px; font-weight: 600; }
+.carelane-cal :deep(.vuecal__title-bar button) { color: rgb(var(--c-fg)); }
+.carelane-cal :deep(.vuecal__arrow) { color: rgb(var(--c-fg)); }
+.carelane-cal :deep(.vuecal__menu) { background: transparent; }
+.carelane-cal :deep(.vuecal__view-btn) { color: rgb(var(--c-muted)); font-size: 14px; font-weight: 500; border-radius: 999px; padding: 6px 14px; border: none; }
+.carelane-cal :deep(.vuecal__view-btn--active) { background: rgb(var(--c-indicator)); color: rgb(var(--c-on-indicator)); font-weight: 600; }
+.carelane-cal :deep(.vuecal__weekdays-headings) { color: rgb(var(--c-muted)); font-weight: 500; }
+.carelane-cal :deep(.vuecal__cell--today) { background: rgb(var(--c-indicator) / 0.55); }
+.carelane-cal :deep(.vuecal__cell--selected) { background: rgb(var(--c-indicator)); }
+.carelane-cal :deep(.vuecal__cell--out-of-scope) { color: rgb(var(--c-muted) / 0.6); }
 .carelane-cal :deep(.vuecal__weekdays-headings),
 .carelane-cal :deep(.vuecal__cell),
-.carelane-cal :deep(.vuecal__time-column) { border-color: rgba(255, 255, 255, 0.08); }
-.carelane-cal :deep(.vuecal__no-event) { color: #777; }
-.carelane-cal :deep(.vuecal__event) { color: #fff; border-radius: 6px; padding: 1px 4px; font-size: 11px; }
-.carelane-cal :deep(.ev-scheduled) { background: rgba(37, 99, 235, 0.85); }
-.carelane-cal :deep(.ev-in_progress) { background: rgba(20, 184, 166, 0.9); }
-.carelane-cal :deep(.ev-completed) { background: rgba(34, 197, 94, 0.7); }
+.carelane-cal :deep(.vuecal__cell::before),
+.carelane-cal :deep(.vuecal__time-column),
+.carelane-cal :deep(.vuecal__time-cell-line::before) { border-color: rgb(var(--c-rule)); }
+.carelane-cal :deep(.vuecal__time-column) { color: rgb(var(--c-muted)); }
+.carelane-cal :deep(.vuecal__no-event) { color: rgb(var(--c-muted)); }
+.carelane-cal :deep(.vuecal__event) { border-radius: 8px; padding: 2px 6px; font-size: 12px; font-weight: 500; }
+.carelane-cal :deep(.ev-scheduled) { background: rgb(var(--c-primary)); color: rgb(var(--c-on-primary)); }
+.carelane-cal :deep(.ev-in_progress) { background: rgb(var(--c-warning)); color: rgb(var(--c-surface)); }
+.carelane-cal :deep(.ev-completed) { background: rgb(var(--c-success) / 0.18); color: rgb(var(--c-success)); }
 </style>

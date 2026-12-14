@@ -82,7 +82,7 @@ function formatDate (iso) {
     </div>
     <p class="text-xs text-mid">Devices currently signed in to your account. Revoke any you don't recognise — they'll be signed out immediately.</p>
 
-    <ul v-if="sessions.length" class="divide-y divide-white/10">
+    <ul v-if="sessions.length" class="divide-y divide-fg/10">
       <li v-for="s in sessions" :key="s.sid" class="flex items-center justify-between gap-2 py-2">
         <div class="min-w-0">
           <p class="text-sm flex items-center gap-2">

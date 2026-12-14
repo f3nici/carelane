@@ -47,5 +47,5 @@ const LABELS = {
 </script>
 
 <template>
-  <span class="pill" :class="styles[status] || 'bg-white/10 text-mid'">{{ LABELS[status] || status }}</span>
+  <span class="pill" :class="styles[status] || 'bg-tonal text-mid'">{{ LABELS[status] || status }}</span>
 </template>

@@ -34,7 +34,7 @@ onMounted(async () => {
 
 <template>
   <div>
-    <RouterLink :to="{ name: 'portal-notes' }" class="text-sm text-mid hover:text-white">← Back to shift notes</RouterLink>
+    <RouterLink :to="{ name: 'portal-notes' }" class="text-sm text-mid hover:text-fg">← Back to shift notes</RouterLink>
 
     <p v-if="loading" class="text-mid text-sm mt-4">Loading…</p>
     <p v-else-if="!note" class="card text-mid text-sm mt-4">This shift note could not be found.</p>
@@ -51,14 +51,14 @@ onMounted(async () => {
 
       <section v-if="note.body" class="card">
         <p class="label">Progress note</p>
-        <div class="prose-portal" v-html="bodyHtml"></div>
+        <div class="prose-cl text-sm leading-relaxed" v-html="bodyHtml"></div>
       </section>
 
       <section v-if="note.photos?.length" class="card">
         <p class="label">Photos</p>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <figure v-for="photo in note.photos" :key="photo.id" class="space-y-1">
-            <img :src="photoUrl(photo.id)" :alt="photo.caption || 'Shift photo'" class="rounded-lg w-full h-32 object-cover border border-white/10" loading="lazy" />
+            <img :src="photoUrl(photo.id)" :alt="photo.caption || 'Shift photo'" class="rounded-lg w-full h-32 object-cover border border-fg/10" loading="lazy" />
             <figcaption v-if="photo.caption" class="text-xs text-mid">{{ photo.caption }}</figcaption>
           </figure>
         </div>
@@ -66,15 +66,3 @@ onMounted(async () => {
     </article>
   </div>
 </template>
-
-<style scoped>
-/* Light-touch typography for the rendered Markdown note body. */
-.prose-portal :deep(p) { @apply text-sm mb-3 leading-relaxed; }
-.prose-portal :deep(h1),
-.prose-portal :deep(h2),
-.prose-portal :deep(h3) { @apply font-heading font-semibold mt-4 mb-2; }
-.prose-portal :deep(ul) { @apply list-disc pl-5 text-sm mb-3 space-y-1; }
-.prose-portal :deep(ol) { @apply list-decimal pl-5 text-sm mb-3 space-y-1; }
-.prose-portal :deep(a) { @apply text-primary underline; }
-.prose-portal :deep(strong) { @apply font-semibold; }
-</style>

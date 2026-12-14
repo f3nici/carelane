@@ -72,8 +72,8 @@ async function clearError () {
     <div class="flex items-center justify-between gap-3">
       <h3 class="font-semibold">Push notifications (ntfy)</h3>
       <span v-if="s.enabled && s.configured" class="pill bg-success/15 text-success">On</span>
-      <span v-else-if="s.configured" class="pill bg-white/10 text-mid">Off</span>
-      <span v-else class="pill bg-white/10 text-mid">Not configured</span>
+      <span v-else-if="s.configured" class="pill bg-tonal text-mid">Off</span>
+      <span v-else class="pill bg-tonal text-mid">Not configured</span>
     </div>
 
     <p class="text-xs text-mid">
@@ -88,7 +88,7 @@ async function clearError () {
     </div>
 
     <!-- Live preview of what a digest would push right now (the dashboard counts). -->
-    <div class="rounded-lg bg-white/5 p-3 text-sm grid grid-cols-2 sm:grid-cols-4 gap-2">
+    <div class="rounded-lg bg-fg/5 p-3 text-sm grid grid-cols-2 sm:grid-cols-4 gap-2">
       <div><div class="text-lg font-semibold">{{ s.pending.plan_reviews }}</div><div class="text-xs text-mid">Plan reviews due</div></div>
       <div>
         <div class="text-lg font-semibold">{{ s.pending.incidents }}</div>
@@ -131,7 +131,7 @@ async function clearError () {
       </div>
     </div>
 
-    <div class="border-t border-white/10 pt-4 space-y-3">
+    <div class="border-t border-fg/10 pt-4 space-y-3">
       <h4 class="text-sm font-medium">What to notify about</h4>
       <label class="flex items-center gap-2 text-sm"><input v-model="s.notify_plan_reviews" type="checkbox" class="accent-accent" /> Plan reviews due</label>
       <label class="flex items-center gap-2 text-sm"><input v-model="s.notify_incidents" type="checkbox" class="accent-accent" /> Incidents needing follow-up</label>
@@ -139,7 +139,7 @@ async function clearError () {
       <label class="flex items-center gap-2 text-sm"><input v-model="s.notify_shift_reminders" type="checkbox" class="accent-accent" /> Upcoming shift reminders</label>
     </div>
 
-    <div class="border-t border-white/10 pt-4 space-y-3">
+    <div class="border-t border-fg/10 pt-4 space-y-3">
       <h4 class="text-sm font-medium">Timing</h4>
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
