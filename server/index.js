@@ -6,6 +6,7 @@ import { checkEmbeddingModel } from './services/ragService.js'
 import { scheduleBackups, warnIfBackupsStale } from './services/backupService.js'
 import { scheduleMaterialisation } from './services/recurrenceService.js'
 import { scheduleNotifications } from './services/ntfyService.js'
+import { scheduleDailySync } from './services/googleCalendarService.js'
 import { scheduleDemoReset, isDemo } from './services/demoService.js'
 import { purgeExpired } from './services/loginThrottle.js'
 import { logger } from './services/logger.js'
@@ -50,6 +51,8 @@ app.listen(config.port, () => {
   scheduleMaterialisation()
   // Push proactive ntfy nudges (digest + shift reminders); no-op until configured.
   scheduleNotifications()
+  // Re-push upcoming shifts to Google Calendar each morning; no-op until connected.
+  scheduleDailySync()
   // Public demo: seed example data now and reset it on a fixed cadence. No-op
   // unless DEMO_MODE is on.
   if (isDemo()) {

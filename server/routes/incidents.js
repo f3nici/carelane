@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import fs from 'node:fs'
 import { validate, validatePartial } from '../middleware/validate.js'
 import { incidentReportSchema } from '../utils/validators.js'
 import * as incidentService from '../services/incidentService.js'
@@ -94,7 +95,10 @@ router.get('/:id/export.pdf', demoLock, async (req, res, next) => {
       footer: 'Confidential — contains sensitive health information. Handle per NDIS incident-management and privacy obligations.'
     })
     logActivity('incident', incident.id, req.session.userId, 'exported', { format: 'pdf' })
+    // The rendered PDF is a plaintext copy of the encrypted narrative and nothing
+    // references it afterwards, so remove it once sent (or once sending fails).
     res.download(pdfPath(filename), safeFilename(`incident-${incident.id}-${incident.incident_date}`), err => {
+      fs.rm(pdfPath(filename), { force: true }, () => {})
       if (err && !res.headersSent) next(err)
     })
   } catch (err) { next(err) }

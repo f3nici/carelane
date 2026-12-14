@@ -64,23 +64,23 @@ onMounted(async () => {
 
 <template>
   <div class="space-y-4">
-    <div class="flex gap-1 border-b border-white/10 overflow-x-auto">
+    <div class="tabs">
       <router-link
         v-for="t in noteTabs"
         :key="t.to"
         :to="t.to"
-        class="px-4 py-2 text-sm border-b-2 -mb-px whitespace-nowrap transition-colors"
-        :class="route.path.startsWith(t.to) ? 'border-primary text-white' : 'border-transparent text-mid hover:text-white'"
+        class="tab"
+        :class="route.path.startsWith(t.to) ? 'is-active' : ''"
       >{{ t.label }}</router-link>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">Shift notes</h1>
-      <router-link to="/shifts/new" class="btn-primary">+ New shift note</router-link>
+      <router-link to="/shifts/new" class="btn-primary fab">+ New shift note</router-link>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <button v-for="f in ['all', 'incidents', 'unbilled']" :key="f" class="btn-ghost text-xs" :class="filter === f ? '!bg-primary/20 !text-white' : ''" @click="filter = f">{{ f }}</button>
-      <button class="btn-ghost text-xs ml-auto" :class="showArchived ? '!bg-primary/20 !text-white' : ''" @click="showArchived = !showArchived">{{ showArchived ? 'Viewing archived' : 'Show archived' }}</button>
+      <button v-for="f in ['all', 'incidents', 'unbilled']" :key="f" class="btn-ghost text-xs" :class="filter === f ? 'is-selected' : ''" @click="filter = f">{{ f }}</button>
+      <button class="btn-ghost text-xs ml-auto" :class="showArchived ? 'is-selected' : ''" @click="showArchived = !showArchived">{{ showArchived ? 'Viewing archived' : 'Show archived' }}</button>
     </div>
 
     <div class="card grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -120,12 +120,12 @@ onMounted(async () => {
     <div class="card !p-0 overflow-x-auto" v-if="shifts.length">
       <table class="w-full text-sm">
         <thead>
-          <tr class="text-left text-xs text-mid border-b border-white/10">
+          <tr class="text-left text-xs text-mid border-b border-fg/10">
             <th class="p-3">Date</th><th class="p-3">Participant</th><th class="p-3">Hours</th><th class="p-3">Code</th><th class="p-3">Status</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="s in shifts" :key="s.id" class="border-b border-white/5 hover:bg-white/5">
+          <tr v-for="s in shifts" :key="s.id" class="border-b border-fg/5 hover:bg-fg/5">
             <td class="p-3"><router-link :to="`/shifts/${s.id}`" class="text-accent hover:underline">{{ s.shift_date }}</router-link></td>
             <td class="p-3">{{ s.client_display_name }}</td>
             <td class="p-3">{{ s.duration_hours || '—' }}</td>

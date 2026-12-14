@@ -60,7 +60,7 @@ async function copyUrl () {
     <div class="flex items-center justify-between gap-3">
       <h3 class="font-semibold">Calendar subscription (iCal)</h3>
       <span v-if="status.enabled" class="pill bg-success/15 text-success">On</span>
-      <span v-else class="pill bg-white/10 text-mid">Off</span>
+      <span v-else class="pill bg-tonal text-mid">Off</span>
     </div>
 
     <p class="text-xs text-mid">

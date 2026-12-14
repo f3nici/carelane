@@ -1,25 +1,53 @@
-/** @type {import('tailwindcss').Config} */
+/**
+ * Every colour is a CSS variable from src/assets/main.css, so one palette
+ * serves light and dark (the device decides) and Tailwind's `/opacity`
+ * modifiers still work. The tokens follow Fiscus's Material look: a tonal
+ * ground, white cards, a cobalt primary, quiet greys.
+ *
+ * `fg` is the text colour on the ground and on cards; `mid` is muted text.
+ * @type {import('tailwindcss').Config}
+ */
+const token = name => `rgb(var(--c-${name}) / <alpha-value>)`
+
 export default {
   content: ['./index.html', './src/**/*.{vue,js}'],
   theme: {
     extend: {
       colors: {
-        primary: '#2563eb',
-        accent: '#14b8a6',
-        deep: '#1a1a1a',
-        surface: '#2d2d2d',
-        mid: '#999999',
-        success: '#22c55e',
-        warning: '#f59e0b',
-        danger: '#ef4444',
-        info: '#0ea5e9'
+        primary: token('primary'),
+        'on-primary': token('on-primary'),
+        accent: token('accent'),
+        deep: token('ground'),
+        ground: token('ground'),
+        surface: token('surface'),
+        raised: token('raised'),
+        fg: token('fg'),
+        mid: token('muted'),
+        outline: token('outline'),
+        indicator: token('indicator'),
+        'on-indicator': token('on-indicator'),
+        tonal: token('tonal'),
+        inverse: token('inverse'),
+        'on-inverse': token('on-inverse'),
+        scrim: 'rgb(var(--c-scrim) / var(--scrim-alpha))',
+        success: token('success'),
+        warning: token('warning'),
+        danger: token('danger'),
+        info: token('info')
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        heading: ['Sora', 'Oswald', 'sans-serif']
+        sans: ['Geist', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        heading: ['Geist', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
       },
       borderRadius: {
-        card: '14px'
+        card: '20px',
+        inner: '12px',
+        control: '10px',
+        chip: '8px'
+      },
+      boxShadow: {
+        float: '0 8px 28px rgba(16, 24, 40, 0.16), 0 2px 6px rgba(16, 24, 40, 0.08)'
       }
     }
   },

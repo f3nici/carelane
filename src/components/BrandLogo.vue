@@ -2,7 +2,7 @@
 /**
  * Terminal-inspired CareLane wordmark. A command-prompt line, the uppercase
  * wordmark and a blinking cursor give the brand a self-hosted, tech-tool feel
- * while staying in the existing blue palette. Optional status tags mirror the
+ * in the app's palette (light or dark, as the device is set). Optional status tags mirror the
  * shift lifecycle (scheduled → in progress → completed).
  *
  * @prop {'sm'|'md'|'lg'} size   Visual scale. sm = sidebar, md = login, lg = hero.
@@ -39,17 +39,17 @@ defineProps({
 }
 
 .brand__prompt {
-  font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
-  color: #6b7280;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  color: rgb(var(--c-muted));
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
-.brand__prompt span { color: #14b8a6; }
+.brand__prompt span { color: rgb(var(--c-primary)); }
 
 .brand__name {
-  font-family: 'Oswald', 'Sora', sans-serif;
+  font-family: 'Geist', system-ui, sans-serif;
   font-weight: 700;
-  color: #ffffff;
+  color: rgb(var(--c-fg));
   text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
@@ -58,7 +58,7 @@ defineProps({
 .brand__cursor {
   display: inline-block;
   height: 0.82em;
-  background: #2563eb;
+  background: rgb(var(--c-primary));
   vertical-align: baseline;
   border-radius: 1px;
   animation: brand-blink 1.05s step-end infinite;
@@ -73,20 +73,20 @@ defineProps({
 }
 
 .brand__tag {
-  font-family: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
   border-radius: 4px;
   white-space: nowrap;
 }
-.brand__tag--scheduled { background: rgba(14, 165, 233, 0.15); color: #0ea5e9; }
-.brand__tag--progress  { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-.brand__tag--done      { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+.brand__tag--scheduled { background: rgb(var(--c-info) / 0.14); color: rgb(var(--c-info)); }
+.brand__tag--progress  { background: rgb(var(--c-warning) / 0.14); color: rgb(var(--c-warning)); }
+.brand__tag--done      { background: rgb(var(--c-success) / 0.14); color: rgb(var(--c-success)); }
 
 /* sm — sidebar / mobile bar */
 .brand--sm .brand__prompt { font-size: 0.5rem; margin-bottom: 3px; }
-.brand--sm .brand__name { font-size: 1.4rem; letter-spacing: 2px; }
+.brand--sm .brand__name { font-size: 1.25rem; letter-spacing: 1.5px; }
 .brand--sm .brand__cursor { width: 2px; margin-left: 4px; }
 .brand--sm .brand__tags { margin-top: 7px; }
 .brand--sm .brand__tag { font-size: 0.5rem; padding: 2px 7px; }

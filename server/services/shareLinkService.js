@@ -252,19 +252,26 @@ export function describeLink (link) {
 }
 
 /**
- * Record a successful fetch: bump the view counter, stamp last-viewed and write
- * an audit entry. Called by the public download once content is confirmed
- * available. The audit row carries no PII (ids + type only) and no acting user
- * (the fetch is external/anonymous).
+ * Atomically claim one access on a link: bump the view counter and stamp
+ * last-viewed, but only while the link is still live (not revoked, not expired
+ * and under its `max_views` cap) — the check and the increment are a single
+ * UPDATE, so concurrent downloads can never exceed the cap. On success an audit
+ * entry is written (ids + type only, no acting user — the fetch is anonymous).
+ * Called by the public download once content is confirmed available, BEFORE the
+ * (async) render/stream.
  * @param {object} link a share_links row
+ * @returns {boolean} true when the access was granted and recorded
  */
-export function recordAccess (link) {
+export function claimAccess (link) {
   const ts = new Date().toISOString()
-  sqlite.prepare('UPDATE share_links SET view_count = view_count + 1, last_viewed_at = ?, updated_at = ? WHERE id = ?')
-    .run(ts, ts, link.id)
+  const claimed = sqlite.prepare(`UPDATE share_links SET view_count = view_count + 1, last_viewed_at = ?, updated_at = ?
+    WHERE id = ? AND revoked_at IS NULL AND expires_at > ? AND (max_views IS NULL OR view_count < max_views)`)
+    .run(ts, ts, link.id, ts).changes === 1
+  if (!claimed) return false
   logActivity('share_link', link.id, null, 'accessed', {
     resource_type: link.resource_type,
     resource_id: link.resource_id,
     client_id: link.client_id
   })
+  return true
 }

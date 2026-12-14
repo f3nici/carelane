@@ -139,6 +139,33 @@ describe('recurrenceService occurrence expansion', () => {
   })
 })
 
+describe('recurrenceService materialisation horizon', () => {
+  const dates = recId => sqlite.prepare(
+    'SELECT scheduled_date FROM scheduled_shifts WHERE recurrence_id = ? ORDER BY scheduled_date'
+  ).all(recId).map(r => r.scheduled_date)
+
+  it('fills an open-ended series a full year ahead', () => {
+    const rec = recurrenceService.createRecurrence({
+      client_id: clientId, frequency: 'weekly', interval: 1, start_date: day(0)
+    }, workerId)
+    const got = dates(rec.id)
+    expect(got[0]).toBe(day(0))
+    // Weekly from today: the last occurrence lands in the final week of the year.
+    expect(got.at(-1) > day(358)).toBe(true)
+    expect(got.at(-1) <= day(365)).toBe(true)
+    expect(got.length).toBeGreaterThanOrEqual(52)
+  })
+
+  it('stops a series with an end date at that date', () => {
+    const rec = recurrenceService.createRecurrence({
+      client_id: clientId, frequency: 'daily', interval: 1, start_date: day(0), until_date: day(90)
+    }, workerId)
+    const got = dates(rec.id)
+    expect(got.length).toBe(91)
+    expect(got.at(-1)).toBe(day(90))
+  })
+})
+
 describe('recurrenceService whole-series management', () => {
   /** An open-ended daily series starting today, as the roster would hold it. */
   const openEndedSeries = (over = {}) => recurrenceService.createRecurrence({

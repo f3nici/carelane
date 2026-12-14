@@ -134,7 +134,7 @@ async function uploadFinalCopy (event) {
       <h1 class="text-2xl font-semibold">{{ id ? 'Report' : 'New report' }}</h1>
       <div class="flex items-center gap-2">
         <StatusBadge v-if="id" :status="report.status || 'draft'" />
-        <span v-if="report.archived_at" class="pill bg-white/10 text-mid">Archived</span>
+        <span v-if="report.archived_at" class="pill bg-tonal text-mid">Archived</span>
         <button v-if="id" class="btn-ghost" :disabled="busy" @click="toggleArchive">{{ report.archived_at ? 'Unarchive' : 'Archive' }}</button>
         <button v-if="id && body && !auth.isDemo" class="btn-ghost" @click="downloadPdf">PDF</button>
         <label v-if="isFinal && !auth.isDemo" class="btn-ghost cursor-pointer" :class="{ 'opacity-50 cursor-not-allowed': uploadingCopy }">

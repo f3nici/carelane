@@ -70,15 +70,15 @@ async function commit () {
         <label class="flex items-center gap-2 text-sm"><input v-model="deactivateMissing" type="checkbox" class="accent-warning" /> Deactivate items missing from this guide</label>
         <button class="btn-primary" :disabled="busy" @click="commit">Commit {{ rows.length }} items</button>
       </div>
-      <div class="overflow-x-auto max-h-96 border border-white/10 rounded-xl">
+      <div class="overflow-x-auto max-h-96 border border-fg/10 rounded-xl">
         <table class="w-full text-xs">
           <thead class="sticky top-0 bg-surface">
-            <tr class="text-left text-mid border-b border-white/10">
+            <tr class="text-left text-mid border-b border-fg/10">
               <th class="p-2">Code</th><th class="p-2">Name</th><th class="p-2">Unit</th><th class="p-2">Standard</th><th class="p-2">Remote</th><th class="p-2">V.Remote</th><th class="p-2">Quote</th><th class="p-2">Confidence</th><th class="p-2"></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(r, i) in rows" :key="r.code + i" class="border-b border-white/5" :class="r.confidence === 'low' ? 'bg-warning/5' : ''">
+            <tr v-for="(r, i) in rows" :key="r.code + i" class="border-b border-fg/5" :class="r.confidence === 'low' ? 'bg-warning/5' : ''">
               <td class="p-2 font-mono">{{ r.code }}</td>
               <td class="p-2"><input v-model="r.name" class="input !py-1 !text-xs min-w-48" /></td>
               <td class="p-2">{{ r.unit }}</td>

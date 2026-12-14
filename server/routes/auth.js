@@ -215,12 +215,16 @@ router.get('/sessions', requireAuth, (req, res) => {
   res.json(ok({ sessions: listUserSessions(req.session.userId, req.sessionID) }))
 })
 
+// Revoking sessions is demo-locked: the demo login is shared, so every
+// visitor's session hangs off the same user and one visitor could otherwise
+// sign all the others out.
+
 /**
  * @openapi
  * /auth/sessions/revoke-others:
  *   post: { tags: [Auth], summary: Sign out every other session for this user }
  */
-router.post('/sessions/revoke-others', requireAuth, (req, res) => {
+router.post('/sessions/revoke-others', requireAuth, demoLock, (req, res) => {
   const removed = destroyOtherSessions(req.session.userId, req.sessionID)
   logActivity('auth', req.session.userId, req.session.userId, 'sessions_revoked', { count: removed })
   res.json(ok({ revoked: removed }))
@@ -231,7 +235,7 @@ router.post('/sessions/revoke-others', requireAuth, (req, res) => {
  * /auth/sessions/{sid}:
  *   delete: { tags: [Auth], summary: Revoke one of the current user's sessions remotely }
  */
-router.delete('/sessions/:sid', requireAuth, (req, res, next) => {
+router.delete('/sessions/:sid', requireAuth, demoLock, (req, res, next) => {
   try {
     const isCurrent = req.params.sid === req.sessionID
     revokeSession(req.session.userId, req.params.sid)

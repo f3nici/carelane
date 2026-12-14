@@ -1,45 +1,328 @@
+/*
+ * CareLane styles: Material, kept quiet (the same look as Fiscus).
+ *
+ * Tonal surfaces on a blue-grey ground; white cards under one large radius,
+ * with no edge and no shadow at rest; pill buttons; the cobalt primary on a
+ * screen's main action. Colour otherwise only where something is due, wrong or
+ * done. Light by default, dark when the device asks for it. Mobile first: a
+ * bottom navigation bar and a menu that slides in on a phone, a sidebar on a
+ * wide screen; dialogs rise as sheets on a phone.
+ *
+ * Every colour is an RGB triplet so Tailwind's `/opacity` modifiers work on it
+ * (see tailwind.config.js). Use the Tailwind names (`bg-surface`, `text-mid`,
+ * `text-fg`, `bg-primary/10` …) in components, never raw hex.
+ */
+
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/geist-1.8.1-variable.woff2') format('woff2');
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* A grid item may shrink below its content, so a long line wraps or truncates
+     instead of widening the page on a phone. */
+  .grid > * { min-width: 0; }
+
+  :root {
+    --c-ground: 243 245 247;
+    --c-surface: 255 255 255;
+    --c-raised: 242 245 249;      /* a panel inside a card */
+    --c-hover: 237 240 244;
+    --c-active: 227 231 237;
+    --c-fg: 27 29 31;
+    --c-muted: 92 96 100;
+    --c-outline: 138 143 150;     /* text fields: 3:1 on white */
+    --c-control: 214 217 221;     /* chips and quiet edges */
+    --c-rule: 230 232 235;
+    --c-primary: 29 95 214;
+    --c-on-primary: 255 255 255;
+    --c-accent: 29 95 214;        /* links and highlights read in the primary */
+    --c-tonal: 230 235 242;       /* a tonal button */
+    --c-tonal-hover: 219 226 236;
+    --c-indicator: 214 230 251;   /* the screen, tab or choice you are on */
+    --c-on-indicator: 10 58 128;
+    --c-nav: 234 238 243;
+    --c-inverse: 46 49 53;        /* the snackbar */
+    --c-on-inverse: 241 243 245;
+    --c-success: 47 122 69;
+    --c-warning: 146 64 14;
+    --c-danger: 196 28 41;
+    --c-info: 3 105 161;
+    --c-scrim: 12 16 24;
+    --scrim-alpha: 0.36;
+    --float-shadow: 0 8px 28px rgba(16, 24, 40, 0.16), 0 2px 6px rgba(16, 24, 40, 0.08);
+    --nav-h: 80px;
+    --topbar-h: 64px;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --c-ground: 17 18 20;
+      --c-surface: 28 29 32;
+      --c-raised: 36 38 42;
+      --c-hover: 38 40 44;
+      --c-active: 46 48 53;
+      --c-fg: 233 234 236;
+      --c-muted: 168 171 177;
+      --c-outline: 139 144 152;
+      --c-control: 61 64 69;
+      --c-rule: 43 45 49;
+      --c-primary: 168 199 250;
+      --c-on-primary: 6 46 111;
+      --c-accent: 168 199 250;
+      --c-tonal: 42 46 53;
+      --c-tonal-hover: 52 57 66;
+      --c-indicator: 41 64 95;
+      --c-on-indicator: 214 227 255;
+      --c-nav: 24 25 28;
+      --c-inverse: 230 231 234;
+      --c-on-inverse: 27 28 31;
+      --c-success: 109 213 140;
+      --c-warning: 232 180 90;
+      --c-danger: 242 119 127;
+      --c-info: 125 211 252;
+      --c-scrim: 0 0 0;
+      --scrim-alpha: 0.6;
+      --float-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+      color-scheme: dark;
+    }
+  }
+
   html {
-    @apply bg-deep text-white antialiased;
+    background: rgb(var(--c-ground));
+    color: rgb(var(--c-fg));
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
   body {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    min-height: 100vh;
   }
-  h1, h2, h3 {
-    font-family: 'Sora', 'Oswald', sans-serif;
-  }
+  h1, h2, h3 { font-family: inherit; letter-spacing: -0.01em; }
+  h1 { letter-spacing: -0.02em; }
+  a, button, summary, label { touch-action: manipulation; }
+  :focus-visible { outline: 2px solid rgb(var(--c-primary)); outline-offset: 2px; }
+  ::selection { background: rgb(var(--c-indicator)); color: rgb(var(--c-fg)); }
+  input[type='checkbox'], input[type='radio'] { accent-color: rgb(var(--c-primary)); }
+  /* Tables: muted headings. */
+  table thead th { font-weight: 500; color: rgb(var(--c-muted)); }
+  hr { border-color: rgb(var(--c-rule)); }
 }
 
 @layer components {
+  /* ------------------------------------------------------------ panels */
+
+  /* A card: white on the ground, one large radius, no edge or shadow at rest.
+     The border is there but transparent, so a status edge (`border-danger/40`)
+     can still mark a card that needs attention. */
   .card {
-    @apply bg-surface rounded-card border border-white/10 p-5;
+    @apply bg-surface rounded-card border border-transparent p-5;
   }
+  a.card { @apply transition-colors; }
+  a.card:hover { background: rgb(var(--c-hover)); }
+
+  /* ------------------------------------------------------------ buttons */
+
+  /* Pills: filled for a screen's one main action, tonal otherwise, a red
+     outline to remove something, plain text for an action in a row. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-[40px] text-sm font-medium leading-tight border border-transparent;
+    letter-spacing: 0.01em;
+    transition: background-color 0.15s, box-shadow 0.15s, transform 0.12s, border-color 0.15s, color 0.15s;
   }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { @apply cursor-not-allowed opacity-60; }
   .btn-primary {
-    @apply btn bg-primary text-white hover:bg-blue-500;
+    @apply btn bg-primary text-on-primary;
   }
-  .btn-accent {
-    @apply btn bg-accent text-deep hover:bg-teal-400;
-  }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 1px 3px rgba(16, 24, 40, 0.22); filter: brightness(1.06); }
   .btn-ghost {
-    @apply btn bg-white/5 text-white hover:bg-white/10 border border-white/10;
+    @apply btn bg-tonal text-fg;
   }
+  .btn-ghost:hover:not(:disabled) { background: rgb(var(--c-tonal-hover)); }
+  .btn-accent {
+    @apply btn bg-indicator text-on-indicator;
+  }
+  .btn-accent:hover:not(:disabled) { filter: brightness(0.97); }
   .btn-danger {
-    @apply btn bg-danger/80 text-white hover:bg-danger;
+    @apply btn bg-transparent text-danger;
+    border-color: rgb(var(--c-control));
   }
+  .btn-danger:hover:not(:disabled) { @apply bg-danger/10 border-danger/20; }
+  .btn-text {
+    @apply btn bg-transparent text-primary px-3;
+  }
+  .btn-text:hover:not(:disabled) { background: rgb(var(--c-hover)); }
+  /* Smaller pills where a row holds several (`btn-ghost text-xs`). */
+  .btn.text-xs, .btn-primary.text-xs, .btn-ghost.text-xs, .btn-danger.text-xs, .btn-accent.text-xs, .btn-text.text-xs { @apply min-h-[34px] px-3.5; }
+
+  /* A round icon button (menu, close, search). */
+  .icon-btn {
+    @apply inline-flex items-center justify-center w-12 h-12 rounded-full text-fg shrink-0;
+    transition: background-color 0.15s, transform 0.12s;
+  }
+  .icon-btn:hover { background: rgb(var(--c-hover)); }
+  .icon-btn:active { background: rgb(var(--c-active)); transform: scale(0.94); }
+
+  /* A chosen chip, filter or segment: the pale tonal pill. Used on any
+     button that toggles (`:class="on ? 'is-selected' : ''"`). */
+  .is-selected,
+  .btn-ghost.is-selected {
+    background: rgb(var(--c-indicator)) !important;
+    color: rgb(var(--c-on-indicator)) !important;
+    font-weight: 600;
+  }
+
+  /* A screen's main action floats above the bottom bar on a phone, as an
+     extended action button; on a wide screen it is a button by the title. */
+  @media (max-width: 767px) {
+    .fab {
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+      z-index: 25;
+      min-height: 56px;
+      padding: 0 22px;
+      border-radius: 16px;
+      font-size: 15px;
+      box-shadow: 0 6px 16px rgba(16, 24, 40, 0.24), 0 2px 4px rgba(16, 24, 40, 0.12);
+    }
+  }
+
+  /* ------------------------------------------------------------ fields */
+
+  /* Outlined fields, the outline thickening in the primary when focused. */
   .input {
-    @apply w-full rounded-xl bg-deep border border-white/15 px-3 py-2 text-sm text-white placeholder-mid focus:outline-none focus:border-primary;
+    @apply w-full rounded-control bg-surface border px-3.5 py-2.5 text-base text-fg min-h-[48px];
+    border-color: rgb(var(--c-outline));
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input:hover:not(:disabled):not(:focus) { border-color: rgb(var(--c-fg)); }
+  .input:focus { outline: none; border-color: rgb(var(--c-primary)); box-shadow: inset 0 0 0 1px rgb(var(--c-primary)); }
+  .input::placeholder { color: rgb(var(--c-muted)); opacity: 1; }
+  .input:disabled { @apply opacity-60 cursor-not-allowed; }
+  .input[type='file'] { @apply text-sm p-2.5; }
+  .input[type='color'] { @apply p-1.5; }
+  textarea.input { min-height: 96px; }
+  @media (min-width: 900px) and (pointer: fine) {
+    .input { @apply text-[15px] min-h-[44px]; }
   }
   .label {
-    @apply block text-xs font-medium text-mid mb-1 uppercase tracking-wide;
+    @apply block text-sm font-medium text-fg mb-1.5;
   }
+
+  /* ------------------------------------------------------------ chips */
+
   .pill {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center gap-1 rounded-chip px-2.5 min-h-[24px] text-xs font-medium whitespace-nowrap leading-snug;
   }
+
+  /* ------------------------------------------------------------ tabs */
+
+  /* Material tabs: a row of labels over a rule, the one you are on marked by
+     a primary bar under its label. */
+  .tabs {
+    @apply flex gap-1 overflow-x-auto border-b;
+    border-color: rgb(var(--c-rule));
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    @apply relative shrink-0 whitespace-nowrap px-4 min-h-[48px] inline-flex items-center text-sm font-medium text-mid rounded-t-lg;
+    transition: color 0.15s, background-color 0.15s;
+  }
+  @media (hover: hover) {
+    .tab:hover { color: rgb(var(--c-fg)); background: rgb(var(--c-hover)); }
+  }
+  .tab.is-active, .tab.router-link-active { color: rgb(var(--c-primary)); font-weight: 600; }
+  .tab.is-active::after, .tab.router-link-active::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: rgb(var(--c-primary));
+  }
+
+  /* ------------------------------------------------------------ dialogs */
+
+  /* The dimmed page behind a dialog or sheet. */
+  .scrim {
+    @apply fixed inset-0 z-50 flex justify-center overflow-y-auto bg-scrim;
+    align-items: flex-end;
+    animation: cl-fade-in 0.2s ease;
+    /* A parent's space-y-* would push the overlay down from the top edge. */
+    margin: 0 !important;
+  }
+  /* A sheet up from the bottom on a phone, with a handle; a dialog in the
+     middle of a wide screen. Put `.sheet` on the panel inside `.scrim`. */
+  .sheet {
+    @apply relative w-full bg-surface text-fg p-5 pt-7;
+    border-radius: 28px 28px 0 0;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    box-shadow: var(--float-shadow);
+    animation: cl-sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .sheet::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 32px;
+    height: 4px;
+    margin-left: -16px;
+    border-radius: 2px;
+    background: rgb(var(--c-control));
+  }
+  /* A search drops from the top instead, clear of the phone's keyboard. */
+  .scrim.is-top { align-items: flex-start; }
+  .scrim.is-top > .sheet {
+    border-radius: 0 0 28px 28px;
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-bottom: 12px;
+    animation: cl-fade-in 0.2s ease;
+  }
+  .scrim.is-top > .sheet::before { display: none; }
+  @media (min-width: 768px) {
+    .scrim { align-items: center; padding: 24px; }
+    .scrim.is-top { align-items: flex-start; padding-top: 12vh; }
+    .sheet { border-radius: 28px; padding: 24px; max-height: calc(100vh - 48px); animation: cl-pop-in 0.18s ease-out; }
+    .sheet::before { display: none; }
+    .scrim.is-top > .sheet { border-radius: 28px; animation: cl-pop-in 0.18s ease-out; }
+  }
+
+  /* ------------------------------------------------------------ prose */
+
+  /* Rendered Markdown (notes, reports, agreements). */
+  .prose-cl :where(h1) { @apply text-xl font-semibold mt-4 mb-2; }
+  .prose-cl :where(h2) { @apply text-lg font-semibold mt-4 mb-1; }
+  .prose-cl :where(h3) { @apply font-semibold mt-3 mb-1; }
+  .prose-cl :where(p) { @apply mb-2; }
+  .prose-cl :where(ul) { @apply list-disc pl-5 space-y-1 mb-2; }
+  .prose-cl :where(ol) { @apply list-decimal pl-5 space-y-1 mb-2; }
+  .prose-cl :where(a) { @apply text-primary underline; }
+  .prose-cl :where(strong) { @apply font-semibold; }
+}
+
+@keyframes cl-fade-in { from { opacity: 0; } }
+@keyframes cl-sheet-in { from { transform: translateY(100%); } }
+@keyframes cl-pop-in { from { opacity: 0; transform: scale(0.96); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim, .sheet { animation: none; }
 }

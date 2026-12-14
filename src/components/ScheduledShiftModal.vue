@@ -140,20 +140,20 @@ async function remove () {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4" @click.self="emit('close')">
-    <div class="card w-full max-w-2xl my-8 space-y-5">
+  <div class="scrim" @click.self="emit('close')">
+    <div class="sheet md:max-w-2xl space-y-5" role="dialog" aria-modal="true">
       <div class="flex items-center justify-between gap-3">
         <h2 class="text-lg font-semibold">{{ isExisting ? 'Scheduled shift' : 'Schedule a shift' }}</h2>
         <div class="flex items-center gap-2">
           <StatusBadge v-if="isExisting" :status="statusForBadge" />
-          <button class="text-mid hover:text-white" aria-label="Close" @click="emit('close')">
+          <button class="text-mid hover:text-fg" aria-label="Close" @click="emit('close')">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
       </div>
 
       <!-- Clock in / out / note actions for an existing shift -->
-      <div v-if="isExisting && status !== 'cancelled'" class="flex flex-wrap items-center gap-2 rounded-xl bg-deep/60 border border-white/10 p-3">
+      <div v-if="isExisting && status !== 'cancelled'" class="flex flex-wrap items-center gap-2 rounded-xl bg-deep/60 border border-fg/10 p-3">
         <template v-if="status === 'scheduled'">
           <button class="btn-accent" :disabled="busy" @click="act('clock-in', 'Clocked in')">▶ Clock in</button>
           <span class="text-xs text-mid">Start the shift when you arrive.</span>
@@ -209,7 +209,7 @@ async function remove () {
       </div>
 
       <!-- Recurrence (new shifts only) -->
-      <div v-if="!isExisting && canManage" class="rounded-xl border border-white/10 p-3 space-y-3">
+      <div v-if="!isExisting && canManage" class="rounded-xl border border-fg/10 p-3 space-y-3">
         <label class="flex items-center gap-2 text-sm"><input v-model="recurring" type="checkbox" class="accent-accent" /> Repeat this appointment</label>
         <div v-if="recurring" class="grid sm:grid-cols-2 gap-3">
           <div>
@@ -226,7 +226,7 @@ async function remove () {
             <label class="label">On days</label>
             <div class="flex flex-wrap gap-1">
               <button v-for="d in WEEKDAYS" :key="d.v" type="button" class="btn-ghost !px-3 !py-1 text-xs"
-                :class="recur.weekdays.includes(d.v) ? '!bg-primary/30 !text-white' : ''" @click="toggleWeekday(d.v)">{{ d.l }}</button>
+                :class="recur.weekdays.includes(d.v) ? 'is-selected' : ''" @click="toggleWeekday(d.v)">{{ d.l }}</button>
             </div>
           </div>
           <div class="sm:col-span-2"><label class="label">Until (optional)</label><input v-model="recur.until_date" type="date" class="input" /></div>

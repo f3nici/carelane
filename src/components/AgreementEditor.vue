@@ -21,8 +21,8 @@ const placeholder = computed(() => aiActive.value ? 'Markdown body — generate 
     <div class="flex items-center justify-between mb-3">
       <h3 class="font-semibold">Document body</h3>
       <div class="flex gap-1">
-        <button type="button" class="btn-ghost text-xs" :class="!preview ? '!bg-primary/20 !text-white' : ''" @click="preview = false">Edit</button>
-        <button type="button" class="btn-ghost text-xs" :class="preview ? '!bg-primary/20 !text-white' : ''" @click="preview = true">Preview</button>
+        <button type="button" class="btn-ghost text-xs" :class="!preview ? 'is-selected' : ''" @click="preview = false">Edit</button>
+        <button type="button" class="btn-ghost text-xs" :class="preview ? 'is-selected' : ''" @click="preview = true">Preview</button>
       </div>
     </div>
     <textarea
@@ -34,14 +34,6 @@ const placeholder = computed(() => aiActive.value ? 'Markdown body — generate 
       :placeholder="placeholder"
       @input="emit('update:modelValue', $event.target.value)"
     />
-    <div v-else class="prose-dark text-sm space-y-2 max-h-[34rem] overflow-y-auto" v-html="html" />
+    <div v-else class="prose-cl text-sm space-y-2 max-h-[34rem] overflow-y-auto" v-html="html" />
   </div>
 </template>
-
-<style scoped>
-.prose-dark :deep(h1) { @apply text-xl font-semibold mt-4 mb-2 }
-.prose-dark :deep(h2) { @apply text-lg font-semibold mt-4 mb-1 text-accent }
-.prose-dark :deep(h3) { @apply font-semibold mt-3 mb-1 }
-.prose-dark :deep(ul) { @apply list-disc pl-5 space-y-1 }
-.prose-dark :deep(p) { @apply mb-2 }
-</style>

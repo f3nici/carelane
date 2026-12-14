@@ -114,8 +114,10 @@ API docs at `/api/docs`, health at `/healthz`.
   `in_progress` (clock-in) → `completed` (clock-out, then a linked `shift_notes`
   record is created via `scheduleService.createNoteFromShift`) — or `cancelled`.
   `plan_notes` is encrypted like shift bodies. Recurrence occurrences are
-  materialised into `scheduled_shifts` on a rolling 60-day horizon by a nightly
-  cron (`recurrenceService.scheduleMaterialisation`); cancellations/edits are not
+  materialised into `scheduled_shifts` on a rolling one-year horizon
+  (`HORIZON_DAYS = 365` in core, so an open-ended series always shows a year of
+  upcoming shifts; a series with an `until_date` stops there) by a nightly cron
+  (`recurrenceService.scheduleMaterialisation`); cancellations/edits are not
   re-created. Scheduled shifts are soft-deleted + restorable like other records.
   A series is managed **as a whole** (admin-only, `/schedule/recurrences`): `PUT`
   is "edit them all" — it regenerates every upcoming occurrence from the new rule
@@ -136,6 +138,20 @@ API docs at `/api/docs`, health at `/healthz`.
   (a protected key). All sync is best-effort and a no-op until configured +
   connected + enabled — shift CRUD never blocks on it. Events carry only a short
   participant label (preferred name/initials) + location, never plan/health notes.
+  Besides the per-shift push on CRUD, a daily sync (`scheduleDailySync`, a
+  `* * * * *` cron check) runs at 08:00 (`DAILY_SYNC_TIME`) in the operator
+  timezone, once per local day (stamped in `google_last_daily_sync_date`,
+  catching up later that day if the server was down at 08:00): it re-pushes
+  every shift in the next 60 days (`DAILY_REFRESH_DAYS`), and further out only
+  pushes shifts that never reached Google and prunes events left on cancelled/
+  deleted shifts, so a year of rostered shifts isn't rewritten daily. The manual
+  "Sync all shifts" button covers every shift, past included. Every Google write
+  (CRUD pushes via `ctx.googleCalendar` and the bulk syncs) runs one at a time
+  through a queue (`pushQueue`) — a new series materialises a year of
+  occurrences at once — and a queued push re-reads the shift when its turn
+  comes, so an occurrence a series edit dropped is skipped (and an event created
+  for one dropped mid-flight is deleted). Timezone helpers shared with ntfy live
+  in `server/utils/timezone.js`.
 - Calendar feed (read-only iCal/.ics): `calendarFeedService` exposes each user's
   roster as a subscribable feed any calendar app (Google/Apple/Outlook) can add.
   Auth is a per-user secret token (`users.calendar_feed_token`, unique) carried in
@@ -208,10 +224,17 @@ API docs at `/api/docs`, health at `/healthz`.
   item is priced at the per-participant rate (`client_billing_codes.custom_rate`,
   falling back to the code's standard cap). The participant is mirrored to a Square
   customer (id cached on `clients.square_customer_id`) and set as the invoice's
-  one `primary_recipient`; the plan-manager email is surfaced in the invoice
-  description (Square allows only one recipient, and invoice custom fields need a
-  paid Square plan). Each draft is tracked in `square_invoices` so a shift is
-  never invoiced twice.
+  one `primary_recipient`. The invoice description (Square's "Message" box) is
+  built by `buildInvoiceDescription`: unless turned off
+  (`square_invoice_plan_manager`, default on), the plan manager's email
+  (`planManagerEmail`, pulled from the free-text `plan_manager_contact`, falling
+  back to the contact as entered) on the first line — Square allows only one
+  recipient, and invoice custom fields need a paid Square plan — then the
+  operator's saved message (`square_invoice_message`) beneath it. Setting a
+  description replaces the default message from the operator's Square invoice
+  settings, so they keep it by saving it here. Nothing to write → the field is
+  omitted. Each draft is tracked in `square_invoices` so a shift is never
+  invoiced twice.
 - ntfy push notifications (optional): `ntfyService` turns the dashboard's
   "needs attention" counts into proactive phone nudges via an
   [ntfy](https://ntfy.sh) topic — **plan reviews due** (active agreements nearing
@@ -300,7 +323,8 @@ API docs at `/api/docs`, health at `/healthz`.
   pre-fill + advertise the demo creds; `demo` is surfaced on `/auth/me` + login
   so the SPA hides the locked controls. A `demoLock` middleware returns 403
   `DEMO_LOCKED` on the account-security and user-management writes (password /
-  2FA / passkey change, `require_2fa` policy, user create/update/reset/assign) so
+  2FA / passkey change, `require_2fa` policy, user create/update/reset/assign,
+  and session revocation: "sign out other sessions" and `DELETE` a session) so
   a visitor can't lock others out. `demoLock` also guards the ntfy notification
   writes (settings save, test/send-now/clear-error) so a visitor can't drive
   outbound pushes from the host's IP; the SPA disables those controls in demo
@@ -404,7 +428,15 @@ API docs at `/api/docs`, health at `/healthz`.
 
 ## Style
 ES modules, no semicolons, single quotes, 2-space indent. Vue Composition API
-with `<script setup>` exclusively. Tailwind only (palette in
-`tailwind.config.js`). Axios via `src/composables/useApi.js` (adds CSRF header,
+with `<script setup>` exclusively. Tailwind only. The look follows Fiscus's
+Material style: every colour is an RGB-triplet CSS variable in
+`src/assets/main.css` (light by default, dark via `prefers-color-scheme`),
+mapped to Tailwind names in `tailwind.config.js` (`fg` = text, `mid` = muted,
+`surface` = cards, `ground` = page, `primary`, `indicator`, `tonal`, `danger`
+etc.). Never hard-code a colour or use `white`/`black` for text. Shared pieces
+live in `main.css`: `.card`, `.btn-*` pills, `.input`, `.tabs`/`.tab`,
+`.is-selected`, `.fab` (floating on a phone), and `.scrim` + `.sheet` (bottom
+sheet on a phone, dialog on desktop). The Geist font is self-hosted in
+`public/fonts` (no third-party font requests; the CSP allows `'self'` only). Axios via `src/composables/useApi.js` (adds CSRF header,
 unwraps envelope). JSDoc on all service functions and route handlers.
 Dates ISO 8601, money as numbers (2dp), booleans 0/1.

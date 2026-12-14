@@ -67,4 +67,29 @@ describe('activityService field diffs & redaction', () => {
     expect(byField.primary_disability.from).toBe('[redacted]')
     expect(byField.plan_end.to).toBe('2026-01-01')
   })
+
+  it('redacts the encrypted incident / restrictive-practice / medication narratives', () => {
+    // These columns are encrypted at rest, so a short value must never land in
+    // the plaintext, append-only audit log via an update diff.
+    const fields = ['description', 'immediate_actions', 'persons_involved', 'witnesses', 'injuries',
+      'contributing_factors', 'notified_parties', 'follow_up_actions', 'antecedent',
+      'alternatives_tried', 'outcome', 'reason']
+    activity.logActivity('incident', 8, null, 'updated', {
+      changes: [
+        ...fields.map(field => ({ field, from: null, to: 'Fractured left wrist' })),
+        { field: 'severity', from: 'minor', to: 'major' }
+      ]
+    })
+    const row = sqlite.prepare('SELECT details FROM activity_log WHERE entity_id = 8 ORDER BY id DESC LIMIT 1').get()
+    expect(row.details).not.toContain('wrist')
+    const byField = Object.fromEntries(JSON.parse(row.details).changes.map(c => [c.field, c]))
+    for (const f of fields) expect(byField[f].to).toBe('[redacted]')
+    expect(byField.severity.to).toBe('major')
+  })
+
+  it('keeps non-sensitive top-level detail values such as a login failure reason', () => {
+    activity.logActivity('auth', 9, null, 'login_failed', { reason: 'credentials' })
+    const row = sqlite.prepare('SELECT details FROM activity_log WHERE entity_id = 9 ORDER BY id DESC LIMIT 1').get()
+    expect(JSON.parse(row.details).reason).toBe('credentials')
+  })
 })

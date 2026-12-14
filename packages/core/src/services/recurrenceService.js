@@ -20,12 +20,13 @@ export function createRecurrenceService (ctx, services) {
   /**
    * Recurring-appointment series. A series stores a simple recurrence rule; its
    * individual occurrences are materialised into `scheduled_shifts` on a rolling
-   * horizon (default 60 days) by {@link materialiseDueOccurrences}, which runs
-   * nightly and on every series create/update.
+   * horizon (default a year, so an open-ended series always shows a full year of
+   * upcoming shifts) by {@link materialiseDueOccurrences}, which runs nightly and
+   * on every series create/update. A series with an end date stops at it.
    */
 
   const ENCRYPTED = ['plan_notes']
-  const HORIZON_DAYS = 60
+  const HORIZON_DAYS = 365
   const COLUMNS = ['client_id', 'title', 'frequency', 'interval', 'weekdays', 'start_date',
     'until_date', 'start_time', 'end_time', 'billing_code_id', 'location', 'plan_notes', 'active']
   // Fields an existing series accepts on edit. `worker_id` is settable here but

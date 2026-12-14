@@ -265,4 +265,32 @@ describe('multi-user access control', () => {
       .send({ role: 'worker' })
     expect(res.status).toBe(409)
   })
+
+  it('does not let a worker create a note already marked billed', async () => {
+    // Billing is operator-only: the update route strips `billed` from a worker,
+    // and creation must do the same.
+    const res = await worker.agent.post('/api/v1/shifts').set('x-csrf-token', worker.csrf)
+      .send({ client_id: assignedClient.id, shift_date: '2026-09-05', body: 'Billed?', billed: 1 })
+    expect(res.status).toBe(201)
+    expect(res.body.data.billed).toBe(0)
+    // An admin can still record a billed note directly.
+    const adminRes = await admin.agent.post('/api/v1/shifts').set('x-csrf-token', admin.csrf)
+      .send({ client_id: assignedClient.id, shift_date: '2026-09-05', body: 'Billed.', billed: 1 })
+    expect(adminRes.body.data.billed).toBe(1)
+  })
+
+  it('keeps service agreements off the worker dashboard', async () => {
+    const soon = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10)
+    const agreement = (await admin.agent.post('/api/v1/agreements').set('x-csrf-token', admin.csrf)
+      .send({ client_id: assignedClient.id, title: 'Confidential SA', status: 'active', start_date: '2026-01-01', end_date: soon })).body.data
+    const adminList = await admin.agent.get('/api/v1/dashboard/agreement-expiries')
+    expect(adminList.body.data.some(a => a.id === agreement.id)).toBe(true)
+    // Agreements are hidden from workers entirely — the dashboard must not list them.
+    const workerList = await worker.agent.get('/api/v1/dashboard/agreement-expiries')
+    expect(workerList.status).toBe(200)
+    expect(workerList.body.data).toEqual([])
+    const stats = (await worker.agent.get('/api/v1/dashboard/stats')).body.data
+    expect(stats.agreements_active).toBe(0)
+    expect(stats.agreements_expiring).toBe(0)
+  })
 })

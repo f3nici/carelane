@@ -58,7 +58,7 @@ async function onChanged () {
   <div class="card">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
       <h3 class="font-semibold">Repeating appointments</h3>
-      <button v-if="series.length > 4" class="text-xs text-mid hover:text-white" @click="expanded = !expanded">
+      <button v-if="series.length > 4" class="text-xs text-mid hover:text-fg" @click="expanded = !expanded">
         {{ expanded ? 'Show fewer' : `Show all ${series.length}` }}
       </button>
     </div>
@@ -70,11 +70,11 @@ async function onChanged () {
 
     <ul v-else class="space-y-2">
       <li v-for="s in visible" :key="s.id">
-        <button class="w-full text-left rounded-lg border border-white/10 px-3 py-2 hover:bg-white/5" @click="editingId = s.id">
+        <button class="w-full text-left rounded-lg border border-fg/10 px-3 py-2 hover:bg-fg/5" @click="editingId = s.id">
           <span class="flex flex-wrap items-center gap-2">
             <span class="font-medium text-sm">{{ s.client_display_name }}</span>
             <span v-if="s.title" class="text-xs text-mid truncate">{{ s.title }}</span>
-            <span class="pill ml-auto" :class="running(s) ? 'bg-accent/20 text-accent' : 'bg-white/10 text-mid'">
+            <span class="pill ml-auto" :class="running(s) ? 'bg-accent/20 text-accent' : 'bg-tonal text-mid'">
               {{ running(s) ? 'Running' : 'Ended' }}
             </span>
           </span>

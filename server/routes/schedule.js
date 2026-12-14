@@ -264,7 +264,8 @@ router.get('/:id', (req, res) => {
 
 router.put('/:id', requireAdmin, validatePartial(scheduledShiftSchema), (req, res) => {
   const before = scheduleService.getScheduled(id(req))
-  const shift = scheduleService.updateScheduled(id(req), req.body)
+  const shift = scheduleService.updateScheduled(id(req), req.body, req.session.userId)
+  ensureRosterAccess(shift.worker_id, shift.client_id, req.session.userId)
   logActivity('scheduled_shift', shift.id, req.session.userId, 'updated', {
     changes: diffChanges(before, shift, Object.keys(req.body))
   })

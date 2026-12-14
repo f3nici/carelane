@@ -46,15 +46,18 @@ router.get('/stats', (req, res) => {
 
   res.json(ok({
     active_clients: count(`SELECT COUNT(*) AS c FROM clients WHERE deleted_at IS NULL AND active = 1 ${idScope.sql}`, idScope.params),
-    agreements_active: count(`SELECT COUNT(*) AS c FROM service_agreements WHERE deleted_at IS NULL AND archived_at IS NULL AND status = 'active' ${cs.sql}`, cs.params),
+    // Service agreements are an operator surface hidden from workers entirely.
+    agreements_active: req.isAdmin ? count(`SELECT COUNT(*) AS c FROM service_agreements WHERE deleted_at IS NULL AND archived_at IS NULL AND status = 'active' ${cs.sql}`, cs.params) : 0,
     shifts_this_month: count(`SELECT COUNT(*) AS c FROM shift_notes WHERE deleted_at IS NULL AND archived_at IS NULL AND shift_date >= ? ${cs.sql}`, [today.slice(0, 8) + '01', ...cs.params]),
     unfinalised_notes: count(`SELECT COUNT(*) AS c FROM shift_notes WHERE deleted_at IS NULL AND archived_at IS NULL AND finalised = 0 ${cs.sql}`, cs.params),
     unbilled_shifts: count(`SELECT COUNT(*) AS c FROM shift_notes WHERE deleted_at IS NULL AND archived_at IS NULL AND billed = 0 AND finalised = 1 ${cs.sql}`, cs.params),
     open_incidents: count(`SELECT COUNT(*) AS c FROM shift_notes WHERE deleted_at IS NULL AND archived_at IS NULL AND incident_flag = 1 AND follow_up_required = 1 ${cs.sql}`, cs.params),
-    agreements_expiring: count(`SELECT COUNT(*) AS c FROM service_agreements
+    agreements_expiring: req.isAdmin
+      ? count(`SELECT COUNT(*) AS c FROM service_agreements
       WHERE deleted_at IS NULL AND archived_at IS NULL AND status = 'active'
         AND ((end_date IS NOT NULL AND end_date BETWEEN ? AND ?)
-          OR (review_date IS NOT NULL AND review_date BETWEEN ? AND ?)) ${cs.sql}`, [today, soon, today, soon, ...cs.params]),
+          OR (review_date IS NOT NULL AND review_date BETWEEN ? AND ?)) ${cs.sql}`, [today, soon, today, soon, ...cs.params])
+      : 0,
     upcoming_shifts: count(`SELECT COUNT(*) AS c FROM scheduled_shifts WHERE deleted_at IS NULL AND status IN ('scheduled','in_progress') AND scheduled_date >= ? ${rosterScope.sql}`, [today, ...rosterScope.params]),
     draft_reports: count(`SELECT COUNT(*) AS c FROM reports WHERE deleted_at IS NULL AND archived_at IS NULL AND status = 'draft' ${cs.sql}`, cs.params),
     // The knowledge base is an admin-only tool — workers see no indexed-doc count.
@@ -83,8 +86,13 @@ router.get('/document-expiries', (req, res) => {
   res.json(ok(listExpiringDocuments(90, scopedIds(req))))
 })
 
-/** Active service agreements expiring (end date) or due for review in 90 days. */
+/**
+ * Active service agreements expiring (end date) or due for review in 90 days.
+ * Admin only: agreements are hidden from support workers entirely (the
+ * `/agreements` router is admin-gated), so a worker gets an empty list.
+ */
 router.get('/agreement-expiries', (req, res) => {
+  if (!req.isAdmin) return res.json(ok([]))
   const today = new Date().toISOString().slice(0, 10)
   const soon = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const cs = scope(req, 'a.client_id')

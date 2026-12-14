@@ -73,12 +73,12 @@ async function doRestore () {
 
 <template>
   <div class="space-y-6">
-    <div class="flex gap-1 border-b border-white/10 overflow-x-auto">
+    <div class="tabs">
       <button
         v-for="t in tabs"
         :key="t.key"
-        class="px-4 py-2 text-sm border-b-2 -mb-px whitespace-nowrap transition-colors"
-        :class="tab === t.key ? 'border-primary text-white' : 'border-transparent text-mid hover:text-white'"
+        class="tab"
+        :class="tab === t.key ? 'is-active' : ''"
         @click="setTab(t.key)"
       >{{ t.label }}</button>
     </div>
@@ -94,14 +94,14 @@ async function doRestore () {
     <div v-if="types.length" class="flex flex-wrap gap-2">
       <button
         class="pill"
-        :class="typeFilter === '' ? 'bg-primary/20 text-white' : 'bg-white/10 text-mid'"
+        :class="typeFilter === '' ? 'is-selected' : 'bg-tonal text-mid'"
         @click="typeFilter = ''"
       >All ({{ items.length }})</button>
       <button
         v-for="t in types"
         :key="t"
         class="pill"
-        :class="typeFilter === t ? 'bg-primary/20 text-white' : 'bg-white/10 text-mid'"
+        :class="typeFilter === t ? 'is-selected' : 'bg-tonal text-mid'"
         @click="typeFilter = t"
       >{{ TYPE_LABELS[t] || t }}</button>
     </div>
@@ -109,7 +109,7 @@ async function doRestore () {
     <div class="card overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
-          <tr class="text-left text-mid border-b border-white/10">
+          <tr class="text-left text-mid border-b border-fg/10">
             <th class="py-2 pr-4 font-medium">Type</th>
             <th class="py-2 pr-4 font-medium">Item</th>
             <th class="py-2 pr-4 font-medium">Removed</th>
@@ -117,12 +117,12 @@ async function doRestore () {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="item in filtered" :key="`${item.entity_type}-${item.id}`" class="border-b border-white/5 align-top">
+          <tr v-for="item in filtered" :key="`${item.entity_type}-${item.id}`" class="border-b border-fg/5 align-top">
             <td class="py-2 pr-4 whitespace-nowrap">
-              <span class="pill bg-white/10 text-mid">{{ TYPE_LABELS[item.entity_type] || item.entity_type }}</span>
+              <span class="pill bg-tonal text-mid">{{ TYPE_LABELS[item.entity_type] || item.entity_type }}</span>
             </td>
             <td class="py-2 pr-4">
-              <p class="text-white">{{ item.label }}</p>
+              <p class="text-fg">{{ item.label }}</p>
               <p v-if="item.sub_label" class="text-xs text-mid">{{ item.sub_label }}</p>
             </td>
             <td class="py-2 pr-4 whitespace-nowrap text-mid">

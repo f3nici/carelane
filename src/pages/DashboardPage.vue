@@ -82,16 +82,16 @@ const tiles = [
       <span class="btn-primary">Clock out</span>
     </router-link>
 
-    <div v-if="auth.isAdmin" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div v-if="auth.isAdmin" class="grid grid-cols-2 md:grid-cols-4 gap-3">
       <component
         :is="tile.to ? 'router-link' : 'div'"
         v-for="tile in tiles"
         :key="tile.key"
         :to="tile.to"
         class="card !p-4 block"
-        :class="tile.to ? 'hover:border-white/20 transition-colors' : ''"
+       
       >
-        <p class="text-2xl font-semibold" :class="tile.danger && stats[tile.key] ? 'text-danger' : ''">{{ stats[tile.key] ?? '—' }}</p>
+        <p class="text-[28px] leading-9 font-semibold tabular-nums" :class="tile.danger && stats[tile.key] ? 'text-danger' : ''">{{ stats[tile.key] ?? '—' }}</p>
         <p class="text-xs text-mid mt-1">{{ tile.label }}</p>
       </component>
     </div>
@@ -184,7 +184,7 @@ const tiles = [
       <router-link
         v-if="integrity"
         to="/deleted?tab=audit"
-        class="card flex items-start gap-3 hover:border-white/20 transition-colors"
+        class="card flex items-start gap-3"
         :class="integrity.valid ? '' : 'border-danger/40'"
       >
         <div :class="['p-2 rounded-lg shrink-0', integrity.valid ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger']">

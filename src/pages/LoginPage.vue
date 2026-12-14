@@ -93,7 +93,7 @@ async function signInWithPasskey () {
       <div v-if="demo" class="mb-5 rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-1">
         <p class="text-sm font-medium text-accent">Welcome to the CareLane demo</p>
         <p class="text-xs text-mid">
-          This is a public demo with example data — just press <span class="font-medium text-white">Sign in</span> to look around.
+          This is a public demo with example data — just press <span class="font-medium text-fg">Sign in</span> to look around.
           The demo login is <code>{{ demo.demo_username }}</code> / <code>{{ demo.demo_password }}</code> (already filled in).
           There's also a support-worker view: sign in as <code>{{ demo.demo_worker_username }}</code> / <code>{{ demo.demo_password }}</code>.
         </p>
@@ -120,9 +120,9 @@ async function signInWithPasskey () {
 
       <template v-if="supportsPasskeys">
         <div class="flex items-center gap-3 my-4">
-          <span class="h-px flex-1 bg-white/10"></span>
+          <span class="h-px flex-1 bg-fg/10"></span>
           <span class="text-xs text-mid">or</span>
-          <span class="h-px flex-1 bg-white/10"></span>
+          <span class="h-px flex-1 bg-fg/10"></span>
         </div>
         <button class="btn-ghost w-full" :disabled="busy || passkeyBusy" @click="signInWithPasskey">
           {{ passkeyBusy ? 'Waiting for passkey…' : 'Sign in with a passkey' }}

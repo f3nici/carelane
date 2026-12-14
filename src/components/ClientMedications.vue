@@ -101,7 +101,7 @@ async function doDelete () {
       <button v-if="!readonly" class="btn-primary" @click="startNew">+ Log administration</button>
     </div>
 
-    <form v-if="showNew" class="rounded-lg border border-white/10 p-4 mb-4 space-y-3" @submit.prevent="save">
+    <form v-if="showNew" class="rounded-lg border border-fg/10 p-4 mb-4 space-y-3" @submit.prevent="save">
       <p class="text-sm font-medium">{{ editingId ? 'Edit record' : 'New administration' }}</p>
       <div class="grid sm:grid-cols-2 gap-3">
         <div><label class="label">Medication *</label><input v-model="form.medication_name" class="input" placeholder="e.g. Paracetamol" required /></div>
@@ -134,14 +134,14 @@ async function doDelete () {
     </form>
 
     <p v-if="!records.length" class="text-sm text-mid">No medication records yet.</p>
-    <ul class="divide-y divide-white/10">
+    <ul class="divide-y divide-fg/10">
       <li v-for="r in records" :key="r.id" class="py-3 flex items-start justify-between gap-3">
         <div class="min-w-0">
           <p class="text-sm flex items-center gap-2 flex-wrap">
             <span class="font-medium">{{ r.medication_name }}</span>
             <span v-if="r.dose" class="text-mid">{{ r.dose }}</span>
             <StatusBadge :status="r.status" />
-            <span v-if="r.prn" class="pill bg-white/10 text-mid">PRN</span>
+            <span v-if="r.prn" class="pill bg-tonal text-mid">PRN</span>
           </p>
           <p class="text-xs text-mid mt-1">
             {{ r.administered_date }}<span v-if="r.administered_time"> {{ r.administered_time }}</span>

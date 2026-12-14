@@ -102,7 +102,7 @@ onMounted(load)
       <p v-if="loading" class="text-sm text-mid">Loading…</p>
 
       <template v-else>
-        <div v-if="hasAccount" class="mb-4 rounded-xl border border-white/10 bg-deep/40 p-3 text-sm space-y-1">
+        <div v-if="hasAccount" class="mb-4 rounded-xl border border-fg/10 bg-deep/40 p-3 text-sm space-y-1">
           <p><span class="text-mid">Status:</span>
             <span :class="account.active ? 'text-success' : 'text-danger'">{{ account.active ? 'Active' : 'Deactivated' }}</span>
           </p>

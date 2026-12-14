@@ -149,22 +149,40 @@ router.get('/:token/download', demoLock, async (req, res, next) => {
   }
   const { link } = resolved
 
+  /** Friendly page for a link that lost the race for its last permitted view. */
+  const claimFailed = () => {
+    const now = shareLinkService.resolveByToken(req.params.token)
+    const { status, html } = unavailable(now && now.state !== 'active' ? now.state : 'exhausted')
+    return res.status(status).type('html').send(html)
+  }
+
   try {
+    // Re-validate the resource exactly as the landing page does: it must still
+    // exist, belong to a participant who has not been soft-deleted, and be
+    // shareable (finalised report / PDF document).
+    try {
+      shareLinkService.describeLink(link)
+    } catch {
+      const { status, html } = unavailable('not_found')
+      return res.status(status).type('html').send(html)
+    }
+
     if (link.resource_type === 'report') {
       const report = getReport(link.resource_id)
       if (report.status !== 'final' || !report.body_markdown) {
         const { status, html } = unavailable('not_found')
         return res.status(status).type('html').send(html)
       }
+      // Content confirmed — atomically count + audit this access BEFORE the async
+      // render, so concurrent requests can't all slip under the view cap.
+      if (!shareLinkService.claimAccess(link)) return claimFailed()
       const docTitle = `${report.report_type.replace('_', ' ')} report`
       const filename = await renderPdf({
         title: docTitle,
         subtitle: `Period ${report.period_start || ''} to ${report.period_end || ''}`,
         body: report.body_markdown
       })
-      // Content confirmed — count + audit this access, then stream the PDF and
-      // clean up the freshly-rendered temp file afterwards.
-      shareLinkService.recordAccess(link)
+      // Stream the PDF and clean up the freshly-rendered temp file afterwards.
       return res.download(pdfPath(filename), safeFilename(docTitle, `report-${report.id}`), () => {
         try { fs.rmSync(pdfPath(filename)) } catch { /* already gone */ }
       })
@@ -177,7 +195,7 @@ router.get('/:token/download', demoLock, async (req, res, next) => {
         const { status, html } = unavailable('not_found')
         return res.status(status).type('html').send(html)
       }
-      shareLinkService.recordAccess(link)
+      if (!shareLinkService.claimAccess(link)) return claimFailed()
       return res.download(filePath, sanitizeDownloadName(doc.original_name, doc.filename), err => {
         if (err && !res.headersSent) {
           const { status, html } = unavailable('not_found')

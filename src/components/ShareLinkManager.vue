@@ -78,7 +78,7 @@ async function copy (url) {
 }
 
 const stateLabel = { active: 'Active', expired: 'Expired', revoked: 'Revoked', exhausted: 'View limit reached' }
-const stateClass = s => s === 'active' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/10 text-mid'
+const stateClass = s => s === 'active' ? 'bg-success/15 text-success' : 'bg-tonal text-mid'
 
 function niceDate (iso) {
   if (!iso) return ''
@@ -95,10 +95,10 @@ function niceDate (iso) {
       Create a private, time-limited link a plan manager or the participant can open to download this item — no account needed. Every download is counted and recorded in the audit log. Revoke a link at any time.
     </p>
 
-    <div v-if="!shareable" class="rounded-lg bg-white/5 p-3 text-sm text-mid">{{ unshareableReason }}</div>
+    <div v-if="!shareable" class="rounded-lg bg-fg/5 p-3 text-sm text-mid">{{ unshareableReason }}</div>
 
     <template v-else>
-      <div class="grid sm:grid-cols-4 gap-3 mb-3 rounded-lg bg-white/5 p-3">
+      <div class="grid sm:grid-cols-4 gap-3 mb-3 rounded-lg bg-fg/5 p-3">
         <div class="sm:col-span-2">
           <label class="label">Label (optional)</label>
           <input v-model="form.label" class="input" placeholder="e.g. Plan manager – June" maxlength="200" />
@@ -115,7 +115,7 @@ function niceDate (iso) {
       <button class="btn-primary" :disabled="creating" @click="createLink">{{ creating ? 'Creating…' : 'Create share link' }}</button>
 
       <p v-if="loaded && !links.length" class="text-sm text-mid mt-4">No share links yet.</p>
-      <ul v-else class="divide-y divide-white/10 mt-4">
+      <ul v-else class="divide-y divide-fg/10 mt-4">
         <li v-for="l in links" :key="l.id" class="py-3">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">

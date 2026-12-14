@@ -27,8 +27,8 @@ onMounted(load)
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">Service agreements</h1>
       <div class="flex items-center gap-2">
-        <button class="btn-ghost text-xs" :class="showArchived ? '!bg-primary/20 !text-white' : ''" @click="showArchived = !showArchived; page = 1">{{ showArchived ? 'Viewing archived' : 'Show archived' }}</button>
-        <router-link v-if="auth.isAdmin" to="/agreements/new" class="btn-primary">+ New agreement</router-link>
+        <button class="btn-ghost text-xs" :class="showArchived ? 'is-selected' : ''" @click="showArchived = !showArchived; page = 1">{{ showArchived ? 'Viewing archived' : 'Show archived' }}</button>
+        <router-link v-if="auth.isAdmin" to="/agreements/new" class="btn-primary fab">+ New agreement</router-link>
       </div>
     </div>
     <select v-model="status" class="input max-w-xs">

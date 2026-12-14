@@ -227,6 +227,21 @@ describe('public demo mode', () => {
     for (const s of res.body.data.sessions) expect(s.ip).toBeNull()
   })
 
+  it('blocks one visitor signing every other visitor out of the shared login (DEMO_LOCKED)', async () => {
+    const other = await loginAgent('demo')
+    const me = await loginAgent('demo')
+    const sessions = (await me.agent.get('/api/v1/auth/sessions')).body.data.sessions
+    const victim = sessions.find(s => !s.current)
+    const one = await me.agent.delete(`/api/v1/auth/sessions/${victim.sid}`).set('x-csrf-token', me.csrf)
+    expect(one.status).toBe(403)
+    expect(one.body.error.code).toBe('DEMO_LOCKED')
+    const all = await me.agent.post('/api/v1/auth/sessions/revoke-others').set('x-csrf-token', me.csrf)
+    expect(all.status).toBe(403)
+    expect(all.body.error.code).toBe('DEMO_LOCKED')
+    // The other visitor is still signed in.
+    expect((await other.agent.get('/api/v1/auth/me')).status).toBe(200)
+  })
+
   it('still serves a seeded participant document download in the demo', async () => {
     const { agent } = await loginAgent('demo')
     const clients = (await agent.get('/api/v1/clients')).body.data
