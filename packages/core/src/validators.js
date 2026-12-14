@@ -264,10 +264,25 @@ export const scheduleNoteSchema = z.object({
   follow_up_required: bool01.default(0)
 })
 
+/**
+ * True when `tz` is an IANA timezone this runtime's Intl understands.
+ * @param {string} tz
+ * @returns {boolean}
+ */
+function isValidTimeZone (tz) {
+  if (!tz) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(0)
+    return true
+  } catch { return false }
+}
+
 export const googleSettingsSchema = z.object({
   enabled: bool01.optional(),
   calendar_id: z.string().trim().max(200).optional(),
-  timezone: z.string().trim().max(60).optional()
+  // Must be an IANA zone the runtime understands: an unknown zone makes every
+  // Intl.DateTimeFormat call throw (clock-out, note prefill, ntfy, calendar).
+  timezone: z.string().trim().max(60).refine(isValidTimeZone, 'must be a valid IANA timezone, e.g. Australia/Perth').optional()
 })
 
 // ntfy push notifications. All keys optional so the settings card can PATCH just

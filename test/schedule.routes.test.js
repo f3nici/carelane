@@ -148,4 +148,34 @@ describe('schedule routes', () => {
     expect(res.status).toBe(400)
     expect(res.body.error.code).toBe('VALIDATION_ERROR')
   })
+
+  it('re-rosters a single shift to another worker and grants them the participant', async () => {
+    const created = await agent.post('/api/v1/users').set('x-csrf-token', csrf)
+      .send({ username: 'reroster', display_name: 'Re Roster', password: 'worker-pass-123', role: 'worker' })
+    const workerId = created.body.data.id
+    const shift = (await agent.post('/api/v1/schedule').set('x-csrf-token', csrf)
+      .send({ client_id: clientId, scheduled_date: day(3), start_time: '09:00', end_time: '10:00' })).body.data
+    const res = await agent.put(`/api/v1/schedule/${shift.id}`).set('x-csrf-token', csrf)
+      .send({ client_id: clientId, worker_id: workerId, scheduled_date: day(3), start_time: '09:00', end_time: '10:00' })
+    expect(res.status).toBe(200)
+    expect(res.body.data.worker_id).toBe(workerId)
+    // Rostering implies access, exactly as on create.
+    const assigned = await agent.get(`/api/v1/users/${workerId}/clients`)
+    expect(assigned.body.data.client_ids).toContain(clientId)
+  })
+
+  it('rejects an unknown timezone instead of storing one that breaks clock-out', async () => {
+    const bad = await agent.put('/api/v1/schedule/google/settings').set('x-csrf-token', csrf)
+      .send({ timezone: 'Perth' })
+    expect(bad.status).toBe(400)
+    const good = await agent.put('/api/v1/schedule/google/settings').set('x-csrf-token', csrf)
+      .send({ timezone: 'Australia/Sydney' })
+    expect(good.status).toBe(200)
+    // Clock-out still works with the saved zone.
+    const shift = (await agent.post('/api/v1/schedule').set('x-csrf-token', csrf)
+      .send({ client_id: clientId, scheduled_date: day(0), start_time: '09:00', end_time: '10:00' })).body.data
+    await agent.post(`/api/v1/schedule/${shift.id}/clock-in`).set('x-csrf-token', csrf)
+    const out = await agent.post(`/api/v1/schedule/${shift.id}/clock-out`).set('x-csrf-token', csrf)
+    expect(out.status).toBe(200)
+  })
 })
