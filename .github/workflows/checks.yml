@@ -2,8 +2,8 @@ name: Checks
 
 # Lint, tests and the frontend build, in one place.
 #
-# Called by CI on every push and by Release before it publishes an image, so
-# the checks that guard a release are the same ones every push runs.
+# Called by Release before it publishes an image. CI runs the same steps in
+# its `check` job (the required status check on main); keep the two in step.
 on:
   workflow_call:
 
