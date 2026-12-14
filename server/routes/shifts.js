@@ -79,6 +79,9 @@ router.get('/', (req, res) => {
 router.post('/', validate(shiftSchema), (req, res) => {
   // A worker may only note a shift for a participant assigned to them.
   assertClientAccess(req, Number(req.body.client_id))
+  // Billing status is operator-only (see the update route) — a worker's new note
+  // always starts unbilled.
+  if (!req.isAdmin) req.body.billed = 0
   const shift = shiftService.createShift(req.body, req.session.userId)
   logActivity('shift', shift.id, req.session.userId, 'created', { incident: !!shift.incident_flag })
   res.status(201).json(ok(shift))
