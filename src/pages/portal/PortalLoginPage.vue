@@ -63,7 +63,7 @@ async function submit () {
       <div v-if="demo" class="mb-5 rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-1">
         <p class="text-sm font-medium text-accent">CareLane demo — participant view</p>
         <p class="text-xs text-mid">
-          Just press <span class="font-medium text-white">Sign in</span> to look around as an example participant.
+          Just press <span class="font-medium text-fg">Sign in</span> to look around as an example participant.
           The demo portal login is <code>{{ demo.demo_username }}</code> / <code>{{ demo.demo_password }}</code> (already filled in).
         </p>
       </div>

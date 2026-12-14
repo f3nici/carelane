@@ -126,12 +126,12 @@ const tabs = computed(() => [
       </div>
     </div>
 
-    <div class="flex gap-1 border-b border-white/10 overflow-x-auto">
+    <div class="tabs">
       <button
         v-for="t in tabs"
         :key="t.key"
-        class="px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0"
-        :class="tab === t.key ? 'border-accent text-white' : 'border-transparent text-mid hover:text-white'"
+        class="tab"
+        :class="tab === t.key ? 'is-active' : ''"
         @click="tab = t.key"
       >{{ t.label }}<span v-if="t.count && t.count.value" class="ml-1 text-mid">({{ t.count.value }})</span></button>
     </div>

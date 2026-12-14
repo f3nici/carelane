@@ -149,14 +149,14 @@ async function removeAll () {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4" @click.self="emit('close')">
-    <div class="card w-full max-w-2xl my-8 space-y-5">
+  <div class="scrim" @click.self="emit('close')">
+    <div class="sheet md:max-w-2xl space-y-5" role="dialog" aria-modal="true">
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-lg font-semibold">Repeating appointment</h2>
           <p v-if="series" class="text-xs text-mid truncate">{{ series.client_display_name }}<template v-if="series.title"> · {{ series.title }}</template></p>
         </div>
-        <button class="text-mid hover:text-white" aria-label="Close" @click="emit('close')">
+        <button class="text-mid hover:text-fg" aria-label="Close" @click="emit('close')">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
@@ -199,7 +199,7 @@ async function removeAll () {
             <label class="label">On days</label>
             <div class="flex flex-wrap gap-1">
               <button v-for="d in WEEKDAYS" :key="d.v" type="button" class="btn-ghost !px-3 !py-1 text-xs"
-                :class="form.weekdays.includes(d.v) ? '!bg-primary/30 !text-white' : ''" @click="toggleWeekday(d.v)">{{ d.l }}</button>
+                :class="form.weekdays.includes(d.v) ? 'is-selected' : ''" @click="toggleWeekday(d.v)">{{ d.l }}</button>
             </div>
           </div>
           <div><label class="label">First date</label><input v-model="form.start_date" type="date" class="input" /></div>
@@ -226,7 +226,7 @@ async function removeAll () {
         </div>
 
         <!-- Ending the series: the non-destructive way to stop an indefinite run -->
-        <div class="rounded-xl border border-white/10 p-3 space-y-2">
+        <div class="rounded-xl border border-fg/10 p-3 space-y-2">
           <p class="text-sm font-medium">Stop repeating</p>
           <p class="text-xs text-mid">Removes the upcoming shifts from a date onward and leaves everything before it on the roster.</p>
           <div class="flex flex-wrap items-end gap-2">

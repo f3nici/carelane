@@ -114,7 +114,7 @@ onMounted(loadUsers)
         <h1 class="text-2xl font-semibold">Team</h1>
         <p class="text-mid text-sm">Manage logins and choose which participants each support worker can see.</p>
       </div>
-      <span class="pill bg-white/10 text-mid">{{ workerCount }} support worker{{ workerCount === 1 ? '' : 's' }}</span>
+      <span class="pill bg-tonal text-mid">{{ workerCount }} support worker{{ workerCount === 1 ? '' : 's' }}</span>
     </div>
 
     <div v-if="auth.isDemo" class="rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-1">
@@ -155,7 +155,7 @@ onMounted(loadUsers)
           <p class="font-medium truncate">
             {{ u.display_name }}
             <span v-if="u.id === auth.user?.id" class="text-mid text-xs">(you)</span>
-            <span v-if="!u.active" class="pill bg-red-500/20 text-red-300 ml-1">deactivated</span>
+            <span v-if="!u.active" class="pill bg-danger/15 text-danger ml-1">deactivated</span>
           </p>
           <p class="text-mid text-xs truncate">@{{ u.username }} · {{ u.assigned_client_count }} participant{{ u.assigned_client_count === 1 ? '' : 's' }}</p>
         </div>
@@ -179,8 +179,8 @@ onMounted(loadUsers)
     </div>
 
     <!-- Assignment editor -->
-    <div v-if="assignFor" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" @click.self="assignFor = null">
-      <div class="card w-full max-w-lg max-h-[80vh] flex flex-col">
+    <div v-if="assignFor" class="scrim" @click.self="assignFor = null">
+      <div class="sheet md:max-w-lg max-h-[85vh] flex flex-col" role="dialog" aria-modal="true">
         <h2 class="font-semibold mb-1">Participants for {{ assignFor.display_name }}</h2>
         <p class="text-mid text-xs mb-3">They can view (but not edit) everything for the participants you tick, and see only their own roster.</p>
         <div class="flex-1 overflow-y-auto space-y-1 pr-1">
@@ -188,7 +188,7 @@ onMounted(loadUsers)
           <label
             v-for="c in allClients"
             :key="c.id"
-            class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-white/5 cursor-pointer"
+            class="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-fg/5 cursor-pointer"
           >
             <input type="checkbox" :checked="selectedClientIds.has(c.id)" @change="toggleClient(c.id)" />
             <span class="truncate">{{ c.preferred_name || [c.first_name, c.last_name].filter(Boolean).join(' ') || ('Client #' + c.id) }}</span>

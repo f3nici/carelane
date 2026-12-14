@@ -7,7 +7,7 @@ import { getSetting, updateSettings } from './settingsService.js'
 import { getClient, clientDisplayName } from './clientService.js'
 import { logActivity } from './activityService.js'
 import { logger } from './logger.js'
-import { isValidTimeZone, localDate, localTime } from '../utils/timezone.js'
+import { isValidTimeZone, localDate, localTime, shiftEndDate } from '../utils/timezone.js'
 
 /**
  * Google Calendar one-way push. CareLane mirrors scheduled shifts into the
@@ -247,7 +247,7 @@ function toEventBody (shift, label) {
   }
   if (shift.start_time && shift.end_time) {
     event.start = { dateTime: `${shift.scheduled_date}T${shift.start_time}:00`, timeZone: tz }
-    event.end = { dateTime: `${shift.scheduled_date}T${shift.end_time}:00`, timeZone: tz }
+    event.end = { dateTime: `${shiftEndDate(shift.scheduled_date, shift.start_time, shift.end_time)}T${shift.end_time}:00`, timeZone: tz }
   } else {
     const next = new Date(`${shift.scheduled_date}T00:00:00Z`)
     next.setUTCDate(next.getUTCDate() + 1)

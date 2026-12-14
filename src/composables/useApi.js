@@ -28,9 +28,15 @@ client.interceptors.response.use(
     // 401 handling (see usePortalApi). Keyed off the URL so it is reliable even
     // before the router has resolved its first navigation.
     const inPortal = typeof window !== 'undefined' && window.location.pathname.startsWith('/portal')
-    if (status === 401 && !inPortal && router.currentRoute.value.name !== 'login') {
+    // On a fresh load of /login the router has not resolved yet, so check the
+    // URL too: the session probe's 401 there is expected, not worth a toast.
+    const onLogin = router.currentRoute.value.name === 'login' ||
+      (typeof window !== 'undefined' && window.location.pathname === '/login')
+    if (status === 401 && !inPortal && !onLogin) {
       useAuthStore().clear()
       router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
+    } else if (status === 401 && onLogin && err.config?.method === 'get') {
+      // Signed out on the login page: nothing to say.
     } else if (error?.message) {
       useToastStore().push(error.message, 'error')
     } else if (!err.response && !offline) {

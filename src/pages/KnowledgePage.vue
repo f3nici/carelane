@@ -90,13 +90,13 @@ async function remove (id) {
     <div class="card !p-0 overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
-          <tr class="text-left text-xs text-mid border-b border-white/10">
+          <tr class="text-left text-xs text-mid border-b border-fg/10">
             <th class="p-3">Title</th><th class="p-3">Category</th><th class="p-3">Pages</th><th class="p-3">Chunks</th><th class="p-3">Status</th><th class="p-3"></th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!documents.length"><td colspan="6" class="p-4 text-mid">No documents in the library yet.</td></tr>
-          <tr v-for="d in documents" :key="d.id" class="border-b border-white/5 hover:bg-white/5">
+          <tr v-for="d in documents" :key="d.id" class="border-b border-fg/5 hover:bg-fg/5">
             <td class="p-3">{{ d.title }}</td>
             <td class="p-3 text-xs text-mid">{{ d.category }}</td>
             <td class="p-3">{{ d.page_count || '—' }}</td>

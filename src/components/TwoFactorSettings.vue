@@ -76,7 +76,7 @@ function copyRecovery () {
   <div v-if="status" class="card space-y-4">
     <div class="flex items-center justify-between gap-2">
       <h3 class="font-semibold">Two-factor authentication</h3>
-      <span class="pill" :class="status.enabled ? 'bg-success/20 text-success' : 'bg-white/10 text-mid'">
+      <span class="pill" :class="status.enabled ? 'bg-success/20 text-success' : 'bg-tonal text-mid'">
         {{ status.enabled ? 'Enabled' : 'Disabled' }}
       </span>
     </div>
@@ -107,7 +107,7 @@ function copyRecovery () {
     <!-- Setup in progress -->
     <template v-else-if="setup">
       <div class="flex flex-col sm:flex-row gap-4 items-start">
-        <img :src="setup.qr_data_url" alt="Scan this QR code in your authenticator app" class="rounded-lg bg-white p-2 shrink-0" />
+        <img :src="setup.qr_data_url" alt="Scan this QR code in your authenticator app" class="rounded-lg bg-[#fff] p-2 shrink-0" />
         <div class="space-y-2 text-sm">
           <p>Scan the QR code, or enter this key manually:</p>
           <code class="block bg-deep rounded-lg px-3 py-2 font-mono text-xs break-all">{{ setup.secret }}</code>

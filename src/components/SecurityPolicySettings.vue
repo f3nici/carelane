@@ -36,7 +36,7 @@ async function toggle (next) {
   <div v-if="policy && auth.isAdmin" class="card space-y-4">
     <div class="flex items-center justify-between gap-2">
       <h3 class="font-semibold">Login security policy</h3>
-      <span class="pill" :class="policy.require_2fa ? 'bg-success/20 text-success' : 'bg-white/10 text-mid'">
+      <span class="pill" :class="policy.require_2fa ? 'bg-success/20 text-success' : 'bg-tonal text-mid'">
         {{ policy.require_2fa ? 'Second factor required' : 'Optional' }}
       </span>
     </div>

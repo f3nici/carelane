@@ -76,6 +76,9 @@ export function upsertAccount (clientId, data) {
     if (data.password) {
       sqlite.prepare('UPDATE client_portal_accounts SET username = ?, password_hash = ?, active = ?, updated_at = ? WHERE id = ?')
         .run(data.username, bcrypt.hashSync(data.password, BCRYPT_COST), active, ts, existing.id)
+      // A new password (often set after a suspected compromise) must end any
+      // live portal session, exactly like the dedicated reset endpoint does.
+      destroySessionsForClient(clientId)
     } else {
       sqlite.prepare('UPDATE client_portal_accounts SET username = ?, active = ?, updated_at = ? WHERE id = ?')
         .run(data.username, active, ts, existing.id)

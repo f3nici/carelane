@@ -29,10 +29,10 @@ async function signOut () {
 
 <template>
   <div class="min-h-screen flex flex-col">
-    <header class="border-b border-white/10 bg-surface">
-      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+    <header class="sticky top-0 z-20 bg-ground" style="padding-top: env(safe-area-inset-top)">
+      <div class="max-w-3xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-4">
         <div class="min-w-0">
-          <p class="font-heading text-lg font-semibold truncate">{{ businessName }}</p>
+          <p class="text-lg font-semibold tracking-tight truncate">{{ businessName }}</p>
           <p class="text-xs text-mid">Participant portal</p>
         </div>
         <div class="flex items-center gap-3 shrink-0">
@@ -40,9 +40,9 @@ async function signOut () {
           <button class="btn-ghost text-xs" @click="signOut">Sign out</button>
         </div>
       </div>
-      <nav class="max-w-3xl mx-auto px-4 flex gap-1">
-        <RouterLink :to="{ name: 'portal-notes' }" class="portal-tab">Shift notes</RouterLink>
-        <RouterLink :to="{ name: 'portal-documents' }" class="portal-tab">Documents</RouterLink>
+      <nav class="tabs max-w-3xl mx-auto px-4">
+        <RouterLink :to="{ name: 'portal-notes' }" class="tab">Shift notes</RouterLink>
+        <RouterLink :to="{ name: 'portal-documents' }" class="tab">Documents</RouterLink>
       </nav>
     </header>
 
@@ -50,17 +50,8 @@ async function signOut () {
       <RouterView />
     </main>
 
-    <footer class="border-t border-white/10 py-4 text-center text-xs text-mid">
+    <footer class="py-6 px-4 text-center text-xs text-mid">
       Your information is private and read-only. Contact your provider if anything looks incorrect.
     </footer>
   </div>
 </template>
-
-<style scoped>
-.portal-tab {
-  @apply px-3 py-2 text-sm text-mid border-b-2 border-transparent hover:text-white transition-colors;
-}
-.portal-tab.router-link-active {
-  @apply text-white border-primary;
-}
-</style>

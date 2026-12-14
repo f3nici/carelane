@@ -26,7 +26,7 @@ const heading = computed(() => offline.online ? 'Back online' : "You're offline"
 <template>
   <div class="max-w-xl mx-auto space-y-6">
     <div class="card text-center space-y-3">
-      <div class="mx-auto h-12 w-12 rounded-full bg-white/5 flex items-center justify-center">
+      <div class="mx-auto h-12 w-12 rounded-full bg-fg/5 flex items-center justify-center">
         <svg class="h-6 w-6 text-mid" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 19.36M1 1l22 22M8.5 16.5a5 5 0 0 1 7 0" />
         </svg>

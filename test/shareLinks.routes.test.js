@@ -184,4 +184,32 @@ describe('client-facing share links', () => {
   it('requires authentication to manage share links', async () => {
     expect((await request(app).get('/api/v1/share-links')).status).toBe(401)
   })
+
+  it('never serves more downloads than max_views under concurrent requests', async () => {
+    const created = (await createLink({ max_views: 1 })).body.data
+    const url = `/share/${tokenOf(created.url)}/download`
+    // Fire several downloads at once: the report renders asynchronously, so a
+    // check-then-count race would let every one of them through.
+    const results = await Promise.all(Array.from({ length: 5 }, () => request(app).get(url)))
+    expect(results.filter(r => r.status === 200)).toHaveLength(1)
+    const row = sqlite.prepare('SELECT view_count FROM share_links WHERE id = ?').get(created.id)
+    expect(row.view_count).toBe(1)
+  })
+
+  it('stops serving a shared report once its participant is soft-deleted', async () => {
+    const client = (await admin.agent.post('/api/v1/clients').set('x-csrf-token', admin.csrf)
+      .send({ first_name: 'Del', last_name: 'Eted', preferred_name: 'Del', ndis_number: '451000009' })).body.data
+    const report = (await admin.agent.post('/api/v1/reports').set('x-csrf-token', admin.csrf)
+      .send({ client_id: client.id, report_type: 'progress', body_markdown: 'Private progress.', status: 'final' })).body.data
+    const link = (await admin.agent.post('/api/v1/share-links').set('x-csrf-token', admin.csrf)
+      .send({ resource_type: 'report', resource_id: report.id, client_id: client.id })).body.data
+    await admin.agent.delete(`/api/v1/clients/${client.id}`).set('x-csrf-token', admin.csrf)
+    // The landing page already treats it as unavailable; the download must too.
+    expect((await request(app).get(`/share/${tokenOf(link.url)}`)).status).toBe(404)
+    const dl = await request(app).get(`/share/${tokenOf(link.url)}/download`)
+    expect(dl.status).toBe(404)
+    expect(dl.headers['content-type']).toMatch(/text\/html/)
+    const row = sqlite.prepare('SELECT view_count FROM share_links WHERE id = ?').get(link.id)
+    expect(row.view_count).toBe(0)
+  })
 })

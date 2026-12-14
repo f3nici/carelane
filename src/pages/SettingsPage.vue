@@ -91,12 +91,12 @@ async function testAi () {
 
 <template>
   <div class="space-y-6">
-    <div class="flex gap-1 border-b border-white/10 overflow-x-auto">
+    <div class="tabs">
       <button
         v-for="t in tabs"
         :key="t.key"
-        class="px-4 py-2 text-sm border-b-2 -mb-px whitespace-nowrap transition-colors"
-        :class="tab === t.key ? 'border-primary text-white' : 'border-transparent text-mid hover:text-white'"
+        class="tab"
+        :class="tab === t.key ? 'is-active' : ''"
         @click="setTab(t.key)"
       >{{ t.label }}</button>
     </div>
@@ -112,23 +112,23 @@ async function testAi () {
     </div>
 
     <!-- Business & branding (admin only) -->
-    <section v-if="auth.isAdmin && settings" class="rounded-xl border border-white/10 overflow-hidden">
-      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-white/5 transition-colors" @click="toggle('business')">
+    <section v-if="auth.isAdmin && settings" class="rounded-xl border border-fg/10 overflow-hidden">
+      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-fg/5 transition-colors" @click="toggle('business')">
         <span class="font-semibold">Business &amp; branding</span>
         <svg class="h-5 w-5 text-mid shrink-0 transition-transform" :class="open.business ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
       </button>
-      <div v-show="open.business" class="border-t border-white/10 p-5 space-y-6">
+      <div v-show="open.business" class="border-t border-fg/10 p-5 space-y-6">
         <BrandingSettings :settings="settings" @save="save" />
       </div>
     </section>
 
     <!-- Security & access -->
-    <section class="rounded-xl border border-white/10 overflow-hidden">
-      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-white/5 transition-colors" @click="toggle('security')">
+    <section class="rounded-xl border border-fg/10 overflow-hidden">
+      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-fg/5 transition-colors" @click="toggle('security')">
         <span class="font-semibold">Security &amp; access</span>
         <svg class="h-5 w-5 text-mid shrink-0 transition-transform" :class="open.security ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
       </button>
-      <div v-show="open.security" class="border-t border-white/10 p-5 space-y-6">
+      <div v-show="open.security" class="border-t border-fg/10 p-5 space-y-6">
         <div v-if="auth.isDemo" class="rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-1">
           <p class="text-sm font-medium text-accent">Account security is disabled in the demo</p>
           <p class="text-xs text-mid">Changing the password, two-factor authentication or passkeys is turned off so the shared demo login can't be locked for other visitors. These controls work normally on a real install.</p>
@@ -144,18 +144,18 @@ async function testAi () {
     </section>
 
     <!-- Integrations (admin only) -->
-    <section v-if="auth.isAdmin && settings" class="rounded-xl border border-white/10 overflow-hidden">
-      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-white/5 transition-colors" @click="toggle('integrations')">
+    <section v-if="auth.isAdmin && settings" class="rounded-xl border border-fg/10 overflow-hidden">
+      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-fg/5 transition-colors" @click="toggle('integrations')">
         <span class="font-semibold">Integrations</span>
         <svg class="h-5 w-5 text-mid shrink-0 transition-transform" :class="open.integrations ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
       </button>
-      <div v-show="open.integrations" class="border-t border-white/10 p-5 space-y-6">
+      <div v-show="open.integrations" class="border-t border-fg/10 p-5 space-y-6">
         <div v-if="aiStatus" class="card space-y-4">
           <div class="flex items-center justify-between gap-3">
             <h3 class="font-semibold">Claude AI</h3>
             <span v-if="aiStatus.configured && settings.claude_enabled" class="pill bg-success/15 text-success">On</span>
-            <span v-else-if="aiStatus.configured" class="pill bg-white/10 text-mid">Off</span>
-            <span v-else class="pill bg-white/10 text-mid">Not configured</span>
+            <span v-else-if="aiStatus.configured" class="pill bg-tonal text-mid">Off</span>
+            <span v-else class="pill bg-tonal text-mid">Not configured</span>
           </div>
           <p class="text-xs text-mid">Claude drafts shift notes, reports and agreements — output is always a draft you review. The API key is set via the <code>ANTHROPIC_API_KEY</code> environment variable, never stored here. Model IDs are configurable so they can be upgraded without a code change.</p>
           <p v-if="!aiStatus.configured" class="text-sm text-warning">Not configured. Add an Anthropic API key to the server environment to enable AI drafting.</p>
@@ -182,12 +182,12 @@ async function testAi () {
     </section>
 
     <!-- Data & privacy (admin only) -->
-    <section v-if="auth.isAdmin && settings" class="rounded-xl border border-white/10 overflow-hidden">
-      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-white/5 transition-colors" @click="toggle('data')">
+    <section v-if="auth.isAdmin && settings" class="rounded-xl border border-fg/10 overflow-hidden">
+      <button class="w-full flex items-center justify-between gap-3 px-5 py-4 text-left hover:bg-fg/5 transition-colors" @click="toggle('data')">
         <span class="font-semibold">Data &amp; privacy</span>
         <svg class="h-5 w-5 text-mid shrink-0 transition-transform" :class="open.data ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
       </button>
-      <div v-show="open.data" class="border-t border-white/10 p-5 space-y-6">
+      <div v-show="open.data" class="border-t border-fg/10 p-5 space-y-6">
         <BackupSettings />
         <div class="card space-y-2">
           <h3 class="font-semibold">Privacy &amp; data</h3>

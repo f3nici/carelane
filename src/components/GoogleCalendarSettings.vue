@@ -87,8 +87,8 @@ async function saveSettings () {
     <div class="flex items-center justify-between gap-3">
       <h3 class="font-semibold">Google Calendar</h3>
       <span v-if="status.configured && status.connected && status.enabled" class="pill bg-success/15 text-success">On</span>
-      <span v-else-if="status.configured" class="pill bg-white/10 text-mid">Off</span>
-      <span v-else class="pill bg-white/10 text-mid">Not configured</span>
+      <span v-else-if="status.configured" class="pill bg-tonal text-mid">Off</span>
+      <span v-else class="pill bg-tonal text-mid">Not configured</span>
     </div>
 
     <p class="text-xs text-mid">
@@ -109,7 +109,7 @@ async function saveSettings () {
         <p v-if="status.account_email" class="text-sm text-mid">Account: {{ status.account_email }}</p>
 
         <!-- Sync health: lets the operator confirm the integration is actually working. -->
-        <div class="rounded-lg bg-white/5 p-3 text-sm space-y-1">
+        <div class="rounded-lg bg-fg/5 p-3 text-sm space-y-1">
           <div class="flex justify-between gap-3">
             <span class="text-mid">Shifts mirrored</span>
             <span>{{ status.synced_shifts }}</span>

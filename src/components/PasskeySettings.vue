@@ -78,7 +78,7 @@ function formatDate (iso) {
   <div class="card space-y-4">
     <div class="flex items-center justify-between gap-2">
       <h3 class="font-semibold">Passkeys</h3>
-      <span class="pill" :class="passkeys.length ? 'bg-success/20 text-success' : 'bg-white/10 text-mid'">
+      <span class="pill" :class="passkeys.length ? 'bg-success/20 text-success' : 'bg-tonal text-mid'">
         {{ passkeys.length }} registered
       </span>
     </div>
@@ -87,7 +87,7 @@ function formatDate (iso) {
     <p v-if="!supported" class="text-sm text-warning">This browser does not support passkeys.</p>
 
     <template v-else>
-      <ul v-if="passkeys.length" class="divide-y divide-white/10">
+      <ul v-if="passkeys.length" class="divide-y divide-fg/10">
         <li v-for="p in passkeys" :key="p.id" class="flex items-center justify-between gap-2 py-2">
           <div>
             <p class="text-sm">{{ p.name }}</p>

@@ -323,7 +323,8 @@ API docs at `/api/docs`, health at `/healthz`.
   pre-fill + advertise the demo creds; `demo` is surfaced on `/auth/me` + login
   so the SPA hides the locked controls. A `demoLock` middleware returns 403
   `DEMO_LOCKED` on the account-security and user-management writes (password /
-  2FA / passkey change, `require_2fa` policy, user create/update/reset/assign) so
+  2FA / passkey change, `require_2fa` policy, user create/update/reset/assign,
+  and session revocation: "sign out other sessions" and `DELETE` a session) so
   a visitor can't lock others out. `demoLock` also guards the ntfy notification
   writes (settings save, test/send-now/clear-error) so a visitor can't drive
   outbound pushes from the host's IP; the SPA disables those controls in demo
@@ -427,7 +428,15 @@ API docs at `/api/docs`, health at `/healthz`.
 
 ## Style
 ES modules, no semicolons, single quotes, 2-space indent. Vue Composition API
-with `<script setup>` exclusively. Tailwind only (palette in
-`tailwind.config.js`). Axios via `src/composables/useApi.js` (adds CSRF header,
+with `<script setup>` exclusively. Tailwind only. The look follows Fiscus's
+Material style: every colour is an RGB-triplet CSS variable in
+`src/assets/main.css` (light by default, dark via `prefers-color-scheme`),
+mapped to Tailwind names in `tailwind.config.js` (`fg` = text, `mid` = muted,
+`surface` = cards, `ground` = page, `primary`, `indicator`, `tonal`, `danger`
+etc.). Never hard-code a colour or use `white`/`black` for text. Shared pieces
+live in `main.css`: `.card`, `.btn-*` pills, `.input`, `.tabs`/`.tab`,
+`.is-selected`, `.fab` (floating on a phone), and `.scrim` + `.sheet` (bottom
+sheet on a phone, dialog on desktop). The Geist font is self-hosted in
+`public/fonts` (no third-party font requests; the CSP allows `'self'` only). Axios via `src/composables/useApi.js` (adds CSRF header,
 unwraps envelope). JSDoc on all service functions and route handlers.
 Dates ISO 8601, money as numbers (2dp), booleans 0/1.

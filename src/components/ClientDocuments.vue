@@ -128,7 +128,7 @@ function formatSize (bytes) {
     </div>
     <p class="text-xs text-mid mb-3">Store consent forms, signed agreements and other completed paperwork. Set a type and expiry so lapsing consents surface on the dashboard. Files are served only to you.</p>
 
-    <div v-if="!readonly && !auth.isDemo" class="grid sm:grid-cols-3 gap-3 mb-4 rounded-lg bg-white/5 p-3">
+    <div v-if="!readonly && !auth.isDemo" class="grid sm:grid-cols-3 gap-3 mb-4 rounded-lg bg-fg/5 p-3">
       <div>
         <label class="label">Type for next upload</label>
         <select v-model="upload.doc_type" class="input">
@@ -140,7 +140,7 @@ function formatSize (bytes) {
     </div>
 
     <p v-if="!documents.length" class="text-sm text-mid">No completed documents yet.</p>
-    <ul v-else class="divide-y divide-white/10">
+    <ul v-else class="divide-y divide-fg/10">
       <li v-for="d in documents" :key="d.id" class="py-3">
         <div v-if="editingId === d.id" class="space-y-3">
           <div class="grid sm:grid-cols-2 gap-3">
@@ -165,7 +165,7 @@ function formatSize (bytes) {
               {{ d.title }}
               <StatusBadge v-if="d.expiry_status === 'expired'" status="expired" />
               <StatusBadge v-else-if="d.expiry_status === 'expiring'" status="expiring" />
-              <span v-if="d.acknowledged" class="pill bg-white/10 text-mid">Acknowledged</span>
+              <span v-if="d.acknowledged" class="pill bg-tonal text-mid">Acknowledged</span>
             </p>
             <p class="text-xs text-mid">
               {{ typeLabel(d.doc_type) }}

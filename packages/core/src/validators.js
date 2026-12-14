@@ -23,20 +23,59 @@ export function isPrivateHost (host) {
   if (h === 'localhost' || h.endsWith('.localhost')) return true
   // IPv4 (incl. IPv4-mapped IPv6 like ::ffff:10.0.0.1)
   const v4 = h.match(/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
-  if (v4) {
-    const [a, b] = v4.slice(1).map(Number)
-    if (a === 10 || a === 127 || a === 0) return true // private / loopback / this-host
-    if (a === 172 && b >= 16 && b <= 31) return true // 172.16.0.0/12
-    if (a === 192 && b === 168) return true // 192.168.0.0/16
-    if (a === 169 && b === 254) return true // link-local (incl. cloud metadata)
-    if (a === 100 && b >= 64 && b <= 127) return true // 100.64.0.0/10 CGNAT
-    return false
-  }
+  if (v4) return isPrivateV4(...v4.slice(1).map(Number))
   // IPv6
   if (h === '::1' || h === '::') return true // loopback / unspecified
   if (/^f[cd][0-9a-f]{2}:/.test(h)) return true // fc00::/7 unique-local
   if (/^fe[89ab][0-9a-f]:/.test(h)) return true // fe80::/10 link-local
+  // An IPv4 address embedded in IPv6 in hex form — the WHATWG URL parser (and so
+  // fetch) normalises `[::ffff:127.0.0.1]` to `[::ffff:7f00:1]`, which the
+  // dotted-quad match above never sees. Covers IPv4-mapped (::ffff:0:0/96),
+  // IPv4-compatible (::/96) and NAT64 (64:ff9b::/96) forms.
+  const groups = expandIpv6(h)
+  if (groups) {
+    const zeros = groups.slice(0, 5).every(g => g === 0)
+    const embedsV4 = (zeros && (groups[5] === 0xffff || groups[5] === 0)) ||
+      (groups[0] === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every(g => g === 0))
+    if (embedsV4) return isPrivateV4(groups[6] >> 8, groups[6] & 0xff)
+  }
   return false
+}
+
+/**
+ * Whether an IPv4 address (by its first two octets) is in a private, loopback,
+ * this-host, link-local or CGNAT range.
+ * @param {number} a first octet
+ * @param {number} b second octet
+ * @returns {boolean}
+ */
+function isPrivateV4 (a, b) {
+  if (a === 10 || a === 127 || a === 0) return true // private / loopback / this-host
+  if (a === 172 && b >= 16 && b <= 31) return true // 172.16.0.0/12
+  if (a === 192 && b === 168) return true // 192.168.0.0/16
+  if (a === 169 && b === 254) return true // link-local (incl. cloud metadata)
+  if (a === 100 && b >= 64 && b <= 127) return true // 100.64.0.0/10 CGNAT
+  return false
+}
+
+/**
+ * Expand a hex-only IPv6 literal (no zone id, no dotted tail) into its eight
+ * 16-bit groups, or null when the string is not one.
+ * @param {string} h lower-cased literal without brackets
+ * @returns {number[]|null}
+ */
+function expandIpv6 (h) {
+  if (!h.includes(':') || !/^[0-9a-f:]+$/.test(h)) return null
+  const halves = h.split('::')
+  if (halves.length > 2) return null
+  const split = s => (s ? s.split(':') : [])
+  const head = split(halves[0])
+  const tail = halves.length === 2 ? split(halves[1]) : []
+  const fill = 8 - head.length - tail.length
+  if (halves.length === 2 ? fill < 1 : fill !== 0) return null
+  const groups = [...head, ...Array(halves.length === 2 ? fill : 0).fill('0'), ...tail]
+  if (groups.some(g => !/^[0-9a-f]{1,4}$/.test(g))) return null
+  return groups.map(g => parseInt(g, 16))
 }
 
 /**
@@ -225,10 +264,25 @@ export const scheduleNoteSchema = z.object({
   follow_up_required: bool01.default(0)
 })
 
+/**
+ * True when `tz` is an IANA timezone this runtime's Intl understands.
+ * @param {string} tz
+ * @returns {boolean}
+ */
+function isValidTimeZone (tz) {
+  if (!tz) return false
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(0)
+    return true
+  } catch { return false }
+}
+
 export const googleSettingsSchema = z.object({
   enabled: bool01.optional(),
   calendar_id: z.string().trim().max(200).optional(),
-  timezone: z.string().trim().max(60).optional()
+  // Must be an IANA zone the runtime understands: an unknown zone makes every
+  // Intl.DateTimeFormat call throw (clock-out, note prefill, ntfy, calendar).
+  timezone: z.string().trim().max(60).refine(isValidTimeZone, 'must be a valid IANA timezone, e.g. Australia/Perth').optional()
 })
 
 // ntfy push notifications. All keys optional so the settings card can PATCH just

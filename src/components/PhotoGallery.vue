@@ -21,7 +21,7 @@ async function remove (id) {
 
 <template>
   <div v-if="photos.length" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-    <figure v-for="p in photos" :key="p.id" class="relative group rounded-xl overflow-hidden border border-white/10">
+    <figure v-for="p in photos" :key="p.id" class="relative group rounded-xl overflow-hidden border border-fg/10">
       <video
         v-if="isVideo(p.mime_type)"
         :src="mediaUrl(p.id)"

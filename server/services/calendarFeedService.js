@@ -3,6 +3,7 @@ import { sqlite } from '../db/connection.js'
 import config from '../config.js'
 import { getSetting } from './settingsService.js'
 import { listScheduled } from './scheduleService.js'
+import { shiftEndDate } from '../utils/timezone.js'
 
 /**
  * Read-only iCalendar (.ics) subscription feed. Any calendar app (Google
@@ -170,7 +171,7 @@ function eventLines (shift, tz, host, stamp) {
   lines.push(`DTSTAMP:${toIcalUtcStamp(stamp)}`)
   if (shift.start_time && shift.end_time) {
     lines.push(`DTSTART;TZID=${tz}:${toIcalLocalDateTime(shift.scheduled_date, shift.start_time)}`)
-    lines.push(`DTEND;TZID=${tz}:${toIcalLocalDateTime(shift.scheduled_date, shift.end_time)}`)
+    lines.push(`DTEND;TZID=${tz}:${toIcalLocalDateTime(shiftEndDate(shift.scheduled_date, shift.start_time, shift.end_time), shift.end_time)}`)
   } else {
     const next = new Date(`${shift.scheduled_date}T00:00:00Z`)
     next.setUTCDate(next.getUTCDate() + 1)

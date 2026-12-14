@@ -232,7 +232,7 @@ async function draft () {
       <h1 class="text-2xl font-semibold">{{ id ? 'Shift note' : 'New shift note' }}</h1>
       <div class="flex items-center gap-2">
         <StatusBadge v-if="id" :status="shift.finalised ? 'finalised' : 'draft'" />
-        <span v-if="shift.archived_at" class="pill bg-white/10 text-mid">Archived</span>
+        <span v-if="shift.archived_at" class="pill bg-tonal text-mid">Archived</span>
         <button v-if="id && auth.isAdmin" class="btn-ghost" :disabled="busy" @click="toggleArchive">{{ shift.archived_at ? 'Unarchive' : 'Archive' }}</button>
       </div>
     </div>

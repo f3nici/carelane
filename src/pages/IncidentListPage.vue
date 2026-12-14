@@ -42,35 +42,35 @@ onMounted(load)
 
 <template>
   <div class="space-y-4">
-    <div class="flex gap-1 border-b border-white/10 overflow-x-auto">
+    <div class="tabs">
       <router-link
         v-for="t in noteTabs"
         :key="t.to"
         :to="t.to"
-        class="px-4 py-2 text-sm border-b-2 -mb-px whitespace-nowrap transition-colors"
-        :class="route.path.startsWith(t.to) ? 'border-primary text-white' : 'border-transparent text-mid hover:text-white'"
+        class="tab"
+        :class="route.path.startsWith(t.to) ? 'is-active' : ''"
       >{{ t.label }}</router-link>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-2xl font-semibold">Incident reports</h1>
-      <router-link v-if="auth.isAdmin" to="/incidents/new" class="btn-primary">+ New incident report</router-link>
+      <router-link v-if="auth.isAdmin" to="/incidents/new" class="btn-primary fab">+ New incident report</router-link>
     </div>
     <p class="text-sm text-mid">Structured NDIS incident records with reportable-incident classification and a follow-up lifecycle. Promote a flagged shift note from the note itself, or log one directly here.</p>
 
     <div class="flex flex-wrap items-center gap-2">
-      <button v-for="f in ['all', 'open', 'reportable']" :key="f" class="btn-ghost text-xs" :class="filter === f ? '!bg-primary/20 !text-white' : ''" @click="filter = f; page = 1">{{ f }}</button>
+      <button v-for="f in ['all', 'open', 'reportable']" :key="f" class="btn-ghost text-xs" :class="filter === f ? 'is-selected' : ''" @click="filter = f; page = 1">{{ f }}</button>
     </div>
 
     <p v-if="!incidents.length" class="text-sm text-mid">No incident reports found.</p>
     <div v-if="incidents.length" class="card !p-0 overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
-          <tr class="text-left text-xs text-mid border-b border-white/10">
+          <tr class="text-left text-xs text-mid border-b border-fg/10">
             <th class="p-3">Date</th><th class="p-3">Participant</th><th class="p-3">Type</th><th class="p-3">Severity</th><th class="p-3">Status</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="i in incidents" :key="i.id" class="border-b border-white/5 hover:bg-white/5">
+          <tr v-for="i in incidents" :key="i.id" class="border-b border-fg/5 hover:bg-fg/5">
             <td class="p-3"><router-link :to="`/incidents/${i.id}`" class="text-accent hover:underline">{{ i.incident_date }}</router-link></td>
             <td class="p-3">{{ i.client_display_name }}</td>
             <td class="p-3 text-xs">{{ TYPE_LABELS[i.incident_type] || i.incident_type }}</td>

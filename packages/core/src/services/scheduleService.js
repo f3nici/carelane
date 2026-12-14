@@ -119,11 +119,13 @@ export function createScheduleService (ctx, services) {
 
   /**
    * Update a scheduled shift's plan. Completed/cancelled shifts are not editable
-   * here. Re-syncs the Google event.
+   * here. Re-syncs the Google event. `worker_id` re-rosters the shift (an admin
+   * reassigning it); like create, clearing it rosters it to the acting user.
    * @param {number} id
    * @param {object} data
+   * @param {number} [actingUserId] fallback owner when `worker_id` is cleared
    */
-  function updateScheduled (id, data) {
+  function updateScheduled (id, data, actingUserId) {
     const existing = getScheduled(id)
     if (existing.status === 'completed' || existing.status === 'cancelled') {
       throw new ApiError(409, 'NOT_EDITABLE', `A ${existing.status} shift cannot be edited`)
@@ -134,6 +136,12 @@ export function createScheduleService (ctx, services) {
       if (!(col in data) || col === 'client_id') continue
       sets.push(`${col} = ?`)
       params.push(ENCRYPTED.includes(col) ? encrypt(data[col] ?? null) : (data[col] ?? null))
+    }
+    // worker_id is NOT NULL and not in COLUMNS (create derives it), so handle it
+    // explicitly — otherwise a re-roster from the edit form is silently dropped.
+    if ('worker_id' in data) {
+      sets.push('worker_id = ?')
+      params.push(data.worker_id || actingUserId || existing.worker_id)
     }
     if (sets.length) {
       sets.push('updated_at = ?')

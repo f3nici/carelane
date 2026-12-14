@@ -101,7 +101,7 @@ async function doDelete () {
       <button v-if="!readonly" class="btn-primary" @click="startNew">+ Log use</button>
     </div>
 
-    <form v-if="showNew" class="rounded-lg border border-white/10 p-4 mb-4 space-y-3" @submit.prevent="save">
+    <form v-if="showNew" class="rounded-lg border border-fg/10 p-4 mb-4 space-y-3" @submit.prevent="save">
       <p class="text-sm font-medium">{{ editingId ? 'Edit record' : 'Log restrictive practice' }}</p>
       <div class="grid sm:grid-cols-3 gap-3">
         <div>
@@ -135,14 +135,14 @@ async function doDelete () {
     </form>
 
     <p v-if="!records.length" class="text-sm text-mid">No restrictive-practice records.</p>
-    <ul class="divide-y divide-white/10">
+    <ul class="divide-y divide-fg/10">
       <li v-for="r in records" :key="r.id" class="py-3 flex items-start justify-between gap-3">
         <div class="min-w-0">
           <p class="text-sm flex items-center gap-2 flex-wrap">
             <span class="font-medium capitalize">{{ r.practice_type }}</span>
             <span v-if="r.authorised" class="pill bg-success/15 text-success">authorised</span>
             <span v-else class="pill bg-danger/15 text-danger">unauthorised</span>
-            <span v-if="r.reported_to_commission" class="pill bg-white/10 text-mid">reported</span>
+            <span v-if="r.reported_to_commission" class="pill bg-tonal text-mid">reported</span>
           </p>
           <p class="text-xs text-mid mt-1">
             {{ r.used_at_date }}<span v-if="r.used_at_time"> {{ r.used_at_time }}</span>
