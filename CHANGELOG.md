@@ -64,6 +64,12 @@ Publishing a release on GitHub builds, tests and pushes the image as
   Calendar.
 - An invalid timezone in the Google Calendar settings is refused.
 
+### Under the hood
+
+- The Docker image now runs on Node 24 (the current long-term support
+  release) instead of Node 22. CI tests on Node 24 too.
+- pdfkit updated to 0.21.
+
 ### Releases
 
 - Publishing a GitHub release now builds, tests and pushes the Docker image
