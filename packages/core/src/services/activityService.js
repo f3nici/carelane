@@ -2,7 +2,12 @@
 // information. Only the field *name* is ever kept for these — the value is
 // redacted before it touches the append-only log (see CLAUDE.md hard rules:
 // all data is sensitive health information and the audit trail is PII-redacted).
-const PII_KEYS = /name|phone|email|address|dob|birth|ndis|notes|body|incident|contact|manager|disability|goal|communication|summary|markdown|questionnaire|participant|location|support_provided/i
+const PII_KEYS = /name|phone|email|address|dob|birth|ndis|notes|body|incident|contact|manager|disability|goal|communication|summary|markdown|questionnaire|participant|location|support_provided|description|actions|persons|witness|injur|factors|parties|antecedent|alternatives|outcome/i
+
+// Field names redacted only inside a field-level `changes` diff. `reason` is the
+// encrypted medication PRN/refusal reason there, but a top-level detail such as
+// a login failure's `reason: 'credentials'` is safe and useful to keep readable.
+const CHANGE_PII_KEYS = /^reason$/i
 
 // Genesis link for the very first entry in the tamper-evident hash chain.
 const GENESIS_HASH = '0'.repeat(64)
@@ -34,11 +39,14 @@ function redact (details) {
   const out = {}
   for (const [k, v] of Object.entries(details)) {
     if (k === 'changes' && Array.isArray(v)) {
-      out.changes = v.map(c => ({
-        field: c.field,
-        from: redactScalar(c.field, c.from),
-        to: redactScalar(c.field, c.to)
-      }))
+      out.changes = v.map(c => {
+        const sensitive = CHANGE_PII_KEYS.test(c.field)
+        return {
+          field: c.field,
+          from: sensitive && c.from != null ? '[redacted]' : redactScalar(c.field, c.from),
+          to: sensitive && c.to != null ? '[redacted]' : redactScalar(c.field, c.to)
+        }
+      })
     } else {
       out[k] = redactScalar(k, v)
     }
