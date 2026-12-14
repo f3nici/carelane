@@ -166,7 +166,9 @@ export async function publish ({ title, message, tags, priority, click } = {}) {
   // literal check documents as its limitation. A resolution failure is left for
   // fetch to surface as a normal network error.
   try {
-    const { hostname } = new URL(base)
+    // URL keeps the brackets on an IPv6 literal; dns.lookup needs them stripped
+    // (with them it fails, which would skip this check entirely).
+    const hostname = new URL(base).hostname.replace(/^\[|\]$/g, '')
     const answers = await dns.lookup(hostname, { all: true })
     if (answers.some(a => isPrivateHost(a.address))) {
       const msg = 'ntfy server hostname resolves to a private (non-public) address'
@@ -188,7 +190,10 @@ export async function publish ({ title, message, tags, priority, click } = {}) {
     if (click) headers.Click = click
     if (config.ntfyToken) headers.Authorization = `Bearer ${config.ntfyToken}`
 
-    const res = await fetch(url, { method: 'POST', headers, body: message ?? '', signal: controller.signal })
+    // Never follow redirects: the address checks above only vetted the configured
+    // host, and a public server answering 30x could otherwise bounce the request
+    // to an internal / metadata address.
+    const res = await fetch(url, { method: 'POST', headers, body: message ?? '', signal: controller.signal, redirect: 'error' })
     if (!res.ok) {
       let detail = `ntfy server returned ${res.status}`
       try { const j = await res.json(); if (j && j.error) detail = String(j.error) } catch { /* not JSON */ }
