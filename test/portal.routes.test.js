@@ -178,4 +178,16 @@ describe('client portal', () => {
     expect((await worker.agent.put(`/api/v1/clients/${clientA.id}/portal-account`).set('x-csrf-token', worker.csrf)
       .send({ username: 'sneaky', password: 'sneaky-pass-123' })).status).toBe(403)
   })
+
+  it('changing the password from the account form revokes live portal sessions', async () => {
+    const { agent } = await portalLogin()
+    expect((await agent.get('/api/v1/portal/auth/me')).status).toBe(200)
+    const NEW_PASS = 'portal-pass-456'
+    const res = await admin.agent.put(`/api/v1/clients/${clientA.id}/portal-account`).set('x-csrf-token', admin.csrf)
+      .send({ username: PORTAL_USER, password: NEW_PASS })
+    expect(res.status).toBe(200)
+    // Like the dedicated reset endpoint, a new password ends existing sessions.
+    expect((await agent.get('/api/v1/portal/auth/me')).status).toBe(401)
+    expect((await portalLogin(PORTAL_USER, NEW_PASS)).res.status).toBe(200)
+  })
 })
