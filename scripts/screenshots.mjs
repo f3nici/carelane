@@ -28,7 +28,12 @@ for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({ ...VIEWPORTS[device], colorScheme: theme, reducedMotion: 'reduce' })
     const page = await context.newPage()
     page.on('pageerror', e => errors.push(`${theme}/${device}: ${e.message}`))
-    page.on('console', m => m.type() === 'error' && errors.push(`${theme}/${device}: ${m.text()}`))
+    // The sign-in page asks /auth/me first and gets a 401 until someone signs
+    // in; the browser logs that as an error, but it is the expected answer.
+    page.on('console', m => {
+      if (m.type() !== 'error' || /status of 401/.test(m.text())) return
+      errors.push(`${theme}/${device}: ${m.text()}`)
+    })
 
     await page.goto(`${BASE}/login`, { waitUntil: 'networkidle' })
     await page.screenshot({ path: join(OUT, `login-${theme}-${device}.png`) })
