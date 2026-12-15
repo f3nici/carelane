@@ -49,6 +49,9 @@ updates:
       - github-actions
     commit-message:
       prefix: 'ci'
+    groups:
+      actions:
+        patterns: ['*']
 
   # Base image used in the Dockerfile
   - package-ecosystem: docker
@@ -63,6 +66,9 @@ updates:
       - docker
     commit-message:
       prefix: 'docker'
+    groups:
+      docker:
+        patterns: ['*']
     ignore:
       # Only run Node LTS lines in the image. Odd-numbered majors never become
       # LTS and reach end-of-life after ~6 months. Docker ranges use Ruby

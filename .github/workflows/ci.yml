@@ -1,51 +1,41 @@
-# Lint, test and build on every push and pull request.
 name: CI
 
+# On every push and pull request: the shared checks, then the image is built,
+# smoke tested and scanned. A green push to main publishes the beta channel,
+# :beta and :beta-<short sha>, to ghcr.io/f3nici/carelane (and to Docker Hub
+# when its secrets are set). Other branches and pull requests push nothing.
+# `latest` and version tags are moved only by the Release workflow.
+#
+# Auto release listens for this workflow by its name, "CI"; keep them in step.
 on:
   push:
     branches: ['**']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  # Never cancel a main build: each one is a beta and may be a release.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-  # The job id `check` is the required status check on main; keep the name.
-  # Its steps match checks.yml, which Release runs before it publishes.
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+  checks:
+    name: Checks
+    uses: ./.github/workflows/checks.yml
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Test
-        run: npm test
-
-      - name: Build frontend
-        run: npm run build
-
-  # Build the Docker image and smoke test it, without pushing, so a release
-  # can't be the first time the image is built.
   image:
-    name: Build and smoke test the image
-    if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/main' }}
+    name: Build, smoke test and scan the image
+    if: ${{ github.event_name != 'push' || github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
@@ -61,42 +51,114 @@ jobs:
       - name: Smoke test
         run: scripts/smoke.sh carelane:ci
 
-  # Every green build of main publishes the beta channel: :beta and
-  # :beta-<short sha>. `latest` is moved only by the Release workflow.
+      - name: Scan for fixable critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db,public.ecr.aws/aquasecurity/trivy-db
+        with:
+          image-ref: carelane:ci
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      # A pull request also builds arm64, so a break there shows before the
+      # merge and not in the beta push. It fills the cache the push reuses.
+      - name: Build arm64 (not pushed)
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # The required status check on main is called `check`; keep this job's name.
+  check:
+    name: check
+    needs: [checks, image]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checks and image passed
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          IMAGE: ${{ needs.image.result }}
+        run: |
+          echo "checks: $CHECKS, image: $IMAGE"
+          test "$CHECKS" = success
+          test "$IMAGE" = success || test "$IMAGE" = skipped
+
   beta:
     name: Push beta image
     needs: [check, image]
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.result == 'success' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     concurrency:
       group: beta-image
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      # Docker Hub is a mirror: pushed only when its secrets are set.
+      - name: Docker Hub credentials present?
+        id: hub
+        env:
+          USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          if [ -n "$USERNAME" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "image=docker.io/$USERNAME/carelane" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "image=docker.io/unset/carelane" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GitHub's registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Log in to Docker Hub
+        if: ${{ steps.hub.outputs.present == 'true' }}
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Tags
-        id: tags
-        env:
-          IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/carelane
-        run: echo "tags=$IMAGE:beta,$IMAGE:beta-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: |
+            name=ghcr.io/f3nici/carelane
+            name=${{ steps.hub.outputs.image }},enable=${{ steps.hub.outputs.present }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=beta
+            type=sha,prefix=beta-,format=short
+          labels: |
+            org.opencontainers.image.title=CareLane
+            org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
 
-      - name: Build and push
+      - name: Build and push (amd64 and arm64)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ steps.tags.outputs.tags }}
-          labels: |
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha

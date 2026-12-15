@@ -6,7 +6,7 @@ reports are taken seriously and are very welcome.
 ## Supported versions
 
 Security fixes are applied to the latest release and the `main` branch only. 
-Older tagged versions are notback-patched — self-hosters should track the 
+Older tagged versions are not back-patched — self-hosters should track the 
 latest release.
 
 | Version | Supported          |
@@ -60,6 +60,12 @@ Out of scope:
   in [`README.md`](README.md)
 
 ## Automated scanning
+
+Every push to `main` and every pull request builds the container image and
+scans it with [Trivy](https://trivy.dev); the build fails on any critical
+vulnerability that has a fix. Workflow actions are pinned to full commit SHAs
+and the base image to a digest, and Dependabot proposes updates weekly for npm
+packages, actions and the base image.
 
 The repository carries an on-demand [Strix](https://github.com/usestrix/strix)
 penetration-test workflow (`.github/workflows/strix.yml`). It is **not** part of

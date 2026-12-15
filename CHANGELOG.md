@@ -11,7 +11,7 @@ Pull a specific version by its tag — e.g.:
 
 ```bash
 git checkout 1.0.0                      # from source
-docker pull f3nici/carelane:1.0.0     # or the published image
+docker pull f3nici/carelane:1.0.0       # older releases are on Docker Hub
 ```
 
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html);
@@ -21,9 +21,24 @@ Releases publish themselves: bump `version.js` (and `package.json`), add the
 version's `## x.y.z` section here, and merge to `main`. Once CI is green, the
 Auto release workflow tags the commit, publishes the GitHub release with this
 section as its notes, and starts the Release workflow, which tests and pushes
-the image as `f3nici/carelane:<version>` and moves `latest` to it. A
-pre-release pushes its version only. Publishing a release by hand on GitHub
+the image as `ghcr.io/f3nici/carelane:<version>` (mirrored to Docker Hub as
+`f3nici/carelane`) and moves `latest` to it. A pre-release pushes its version
+only. Every green build of `main` is also published as `:beta` and
+`:beta-<short sha>`. Publishing a release by hand on GitHub
 still works, and Auto release then leaves it alone.
+
+## Unreleased
+
+### Build and licence
+
+- Follows the Fenici build standard ([STANDARDS.md](STANDARDS.md)).
+- Images are published to GitHub's registry, `ghcr.io/f3nici/carelane`, for
+  amd64 and arm64. Docker Hub (`f3nici/carelane`) stays as a mirror with the
+  same tags, so existing installs keep updating. `docker-compose.yml` now pulls
+  from GitHub's registry.
+- Every image is scanned with Trivy before it is published.
+- Licence changed to PolyForm Noncommercial 1.0.0. Commercial use now needs a
+  written licence from Fenici (see `COMMERCIAL-LICENCE.md`).
 
 ## 1.3.0
 
