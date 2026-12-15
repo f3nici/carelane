@@ -40,6 +40,11 @@ still works, and Auto release then leaves it alone.
   use a recovery code instead. A wrong username and a wrong password now get
   the same message.
 
+### Dependencies
+
+- helmet 9, the Anthropic SDK 1.20 (API version 2026-10-21; CareLane sends
+  none of the fields it removes) and @stylistic/eslint-plugin 6.
+
 ### Build and licence
 
 - Follows the Fenici build standard ([STANDARDS.md](STANDARDS.md)).
