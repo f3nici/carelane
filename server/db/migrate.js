@@ -652,6 +652,9 @@ CREATE INDEX IF NOT EXISTS idx_throttle_hits_first ON throttle_hits (first_at);
   // to another user and can be rotated to revoke old subscriptions. NULL until
   // the user generates one; see calendarFeedService.
   addColumnIfMissing('users', 'calendar_feed_token', 'TEXT')
+  // Per-user Auto / Light / Dark choice (Fenici standard, section 3). The
+  // browser also keeps it in localStorage so the sign-in page matches.
+  addColumnIfMissing('users', 'theme', "TEXT NOT NULL DEFAULT 'auto'")
   sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_calendar_feed_token ON users (calendar_feed_token) WHERE calendar_feed_token IS NOT NULL')
   sqlite.exec(`
 CREATE TABLE IF NOT EXISTS client_assignments (

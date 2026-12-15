@@ -29,6 +29,17 @@ still works, and Auto release then leaves it alone.
 
 ## Unreleased
 
+### Look and sign-in
+
+- The Fenici look with a violet accent (`#6750a4`), and an Auto / Light / Dark
+  setting under Settings, Appearance. Auto follows the device. The choice is
+  saved to your account and applied before the page paints, so the sign-in
+  page matches too.
+- Sign-in offers a passkey first, then username and password. An account with
+  an authenticator app is asked for its code on a second step, with a link to
+  use a recovery code instead. A wrong username and a wrong password now get
+  the same message.
+
 ### Build and licence
 
 - Follows the Fenici build standard ([STANDARDS.md](STANDARDS.md)).

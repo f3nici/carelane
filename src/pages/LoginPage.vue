@@ -12,6 +12,7 @@ const username = ref('')
 const password = ref('')
 const token = ref('')
 const totpRequired = ref(false)
+const useRecovery = ref(false)
 const tokenInput = ref(null)
 const error = ref('')
 const busy = ref(false)
@@ -49,21 +50,40 @@ async function submit () {
   busy.value = true
   error.value = ''
   try {
-    const { totpRequired: needs2fa } = await auth.login(username.value, password.value, token.value || undefined)
+    const code = totpRequired.value ? token.value.trim() : undefined
+    const { totpRequired: needs2fa } = await auth.login(username.value, password.value, code || undefined)
     if (needs2fa) {
-      // Password was right but a code is required and the field was left blank.
+      // The password was right; the account also has an authenticator app on.
       totpRequired.value = true
-      error.value = 'Enter your authentication code to continue.'
+      token.value = ''
       await nextTick()
       tokenInput.value?.focus()
       return
     }
     router.push(safeRedirect())
   } catch (err) {
-    error.value = err.response?.data?.error?.message || 'Login failed'
+    error.value = err.response?.data?.error?.message || 'Sign-in failed. Check your connection and try again.'
   } finally {
     busy.value = false
   }
+}
+
+/** Switch the second step between the 6-digit code and a recovery code. */
+async function toggleRecovery () {
+  useRecovery.value = !useRecovery.value
+  token.value = ''
+  error.value = ''
+  await nextTick()
+  tokenInput.value?.focus()
+}
+
+/** Back to the username and password, from the code step. */
+function startOver () {
+  totpRequired.value = false
+  useRecovery.value = false
+  token.value = ''
+  password.value = ''
+  error.value = ''
 }
 
 async function signInWithPasskey () {
@@ -93,40 +113,71 @@ async function signInWithPasskey () {
       <div v-if="demo" class="mb-5 rounded-xl border border-accent/40 bg-accent/10 p-4 space-y-1">
         <p class="text-sm font-medium text-accent">Welcome to the CareLane demo</p>
         <p class="text-xs text-mid">
-          This is a public demo with example data — just press <span class="font-medium text-fg">Sign in</span> to look around.
+          This is a public demo with example data. Just press <span class="font-medium text-fg">Sign in</span> to look around.
           The demo login is <code>{{ demo.demo_username }}</code> / <code>{{ demo.demo_password }}</code> (already filled in).
           There's also a support-worker view: sign in as <code>{{ demo.demo_worker_username }}</code> / <code>{{ demo.demo_password }}</code>.
         </p>
         <p class="text-xs text-mid">Everything resets periodically, so feel free to add and change things.</p>
       </div>
 
-      <form class="space-y-4" @submit.prevent="submit">
+      <!-- Step 2: the authenticator app's code, or a recovery code. -->
+      <form v-if="totpRequired" class="space-y-4" @submit.prevent="submit">
         <div>
-          <label class="label" for="username">Username</label>
-          <input id="username" v-model="username" class="input" autocomplete="username" required />
+          <h1 class="text-lg font-semibold">{{ useRecovery ? 'Enter a recovery code' : 'Enter your code' }}</h1>
+          <p class="text-sm text-mid mt-1">
+            {{ useRecovery
+              ? 'Use one of the recovery codes you saved when you turned on the authenticator app. Each works once.'
+              : 'Open your authenticator app and enter the 6-digit code for CareLane.' }}
+          </p>
         </div>
         <div>
-          <label class="label" for="password">Password</label>
-          <input id="password" v-model="password" type="password" class="input" autocomplete="current-password" required />
+          <label class="label" for="token">{{ useRecovery ? 'Recovery code' : 'Authentication code' }}</label>
+          <input
+            id="token"
+            ref="tokenInput"
+            v-model="token"
+            class="input tracking-widest"
+            :autocomplete="useRecovery ? 'off' : 'one-time-code'"
+            :inputmode="useRecovery ? 'text' : 'numeric'"
+            :placeholder="useRecovery ? 'a1b2-c3d4-e5f6-7a8b-9c0d' : '123456'"
+            required
+          />
         </div>
-        <div>
-          <label class="label" for="token">Authentication code</label>
-          <input id="token" ref="tokenInput" v-model="token" class="input tracking-widest" autocomplete="one-time-code" inputmode="numeric" placeholder="123456" />
-          <p class="text-xs text-mid mt-1">If two-factor authentication is enabled, enter the 6-digit code from your authenticator app (or a recovery code). Otherwise leave this blank.</p>
+        <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
+        <button class="btn-primary w-full" :disabled="busy">{{ busy ? 'Checking…' : 'Verify' }}</button>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" class="btn-text" @click="startOver">Back</button>
+          <button type="button" class="btn-text" @click="toggleRecovery">
+            {{ useRecovery ? 'Use the 6-digit code' : 'Use a recovery code' }}
+          </button>
         </div>
-        <p v-if="error" class="text-sm" :class="totpRequired ? 'text-mid' : 'text-danger'">{{ error }}</p>
-        <button class="btn-primary w-full" :disabled="busy || passkeyBusy">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
       </form>
 
-      <template v-if="supportsPasskeys">
-        <div class="flex items-center gap-3 my-4">
-          <span class="h-px flex-1 bg-fg/10"></span>
-          <span class="text-xs text-mid">or</span>
-          <span class="h-px flex-1 bg-fg/10"></span>
-        </div>
-        <button class="btn-ghost w-full" :disabled="busy || passkeyBusy" @click="signInWithPasskey">
-          {{ passkeyBusy ? 'Waiting for passkey…' : 'Sign in with a passkey' }}
-        </button>
+      <!-- Step 1: a passkey first, then the password. -->
+      <template v-else>
+        <template v-if="supportsPasskeys">
+          <button type="button" class="btn-primary w-full" :disabled="busy || passkeyBusy" @click="signInWithPasskey">
+            {{ passkeyBusy ? 'Waiting for passkey…' : 'Sign in with a passkey' }}
+          </button>
+          <div class="flex items-center gap-3 my-5">
+            <span class="h-px flex-1 bg-fg/10"></span>
+            <span class="text-xs text-mid">or use your password</span>
+            <span class="h-px flex-1 bg-fg/10"></span>
+          </div>
+        </template>
+
+        <form class="space-y-4" @submit.prevent="submit">
+          <div>
+            <label class="label" for="username">Username</label>
+            <input id="username" v-model="username" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+          </div>
+          <div>
+            <label class="label" for="password">Password</label>
+            <input id="password" v-model="password" type="password" class="input" autocomplete="current-password" required />
+          </div>
+          <p v-if="error" class="text-sm text-danger" role="alert">{{ error }}</p>
+          <button :class="supportsPasskeys ? 'btn-ghost' : 'btn-primary'" class="w-full" :disabled="busy || passkeyBusy">{{ busy ? 'Signing in…' : 'Sign in' }}</button>
+        </form>
       </template>
 
       <p class="text-xs text-mid mt-6 text-center">

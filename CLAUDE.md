@@ -51,8 +51,10 @@ and `npm test` must pass; CI runs the same through `.github/workflows/checks.yml
 - Incident-flagged shift notes cannot be deleted.
 - `/auth/login` is brute-force throttled (per ip+username) and supports optional
   TOTP 2FA; the TOTP secret + recovery-code hashes are encrypted at rest like
-  any other PII (in `twoFactorService`, never in routes). The login form always
-  shows the 2FA code field (left blank when the account has no 2FA). The throttle
+  any other PII (in `twoFactorService`, never in routes). Sign-in is the
+  Fenici standard: a passkey first, then username and password; an account with
+  TOTP gets a second step for the 6-digit code or a recovery code. A wrong
+  username and a wrong password get the same message. The throttle
   and the per-route rate limiters are **DB-backed** (`throttle_hits` table, via
   `loginThrottle.js` / `rateLimit.js`) so lockouts survive restarts and hold
   across workers; expired buckets are purged hourly + lazily.

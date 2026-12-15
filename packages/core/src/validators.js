@@ -95,7 +95,9 @@ export function isPublicHttpUrl (value) {
 export const loginSchema = z.object({
   username: z.string().trim().min(1),
   password: z.string().min(1),
-  token: z.string().trim().max(20).nullish() // TOTP code or recovery code (when 2FA is enabled)
+  // TOTP code or recovery code (when 2FA is enabled); a recovery code with its
+  // dashes is 24 characters.
+  token: z.string().trim().max(40).nullish()
 })
 
 export const totpConfirmSchema = z.object({
@@ -126,6 +128,12 @@ export const passkeyLoginSchema = z.object({
 
 export const passkeyRenameSchema = z.object({
   name: z.string().trim().min(1).max(60)
+})
+
+// A signed-in user's own display preferences.
+export const THEMES = ['auto', 'light', 'dark']
+export const preferencesSchema = z.object({
+  theme: z.enum(THEMES)
 })
 
 // Operator second-factor enforcement policy.

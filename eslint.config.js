@@ -38,7 +38,7 @@ export default [
   // Server runs on Node. `@carelane/core` is host-agnostic but relies only on
   // globals present in both Node and React Native (Buffer, console, JSON, …).
   {
-    files: ['server/**/*.js', 'packages/**/*.js', '*.config.js', 'vitest.config.js', 'eslint.config.js'],
+    files: ['server/**/*.js', 'packages/**/*.js', 'scripts/**/*.mjs', '*.config.js', 'vitest.config.js', 'eslint.config.js'],
     languageOptions: { globals: { ...globals.node } }
   },
 

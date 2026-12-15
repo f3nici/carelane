@@ -5,7 +5,8 @@ import { sqlite } from '../db/connection.js'
 import { validate } from '../middleware/validate.js'
 import {
   loginSchema, totpConfirmSchema, totpDisableSchema, changePasswordSchema,
-  passkeyRegisterSchema, passkeyLoginSchema, passkeyRenameSchema, securityPolicySchema
+  passkeyRegisterSchema, passkeyLoginSchema, passkeyRenameSchema, securityPolicySchema,
+  preferencesSchema
 } from '../utils/validators.js'
 import { ApiError } from '../middleware/errorHandler.js'
 import { requireAuth, attachAccess, requireAdmin, ensureCsrfToken, demoLock } from '../middleware/auth.js'
@@ -22,6 +23,11 @@ import { ok } from '../utils/pagination.js'
 import config from '../config.js'
 
 const router = Router()
+
+// One message for a wrong username or a wrong password, so a reply never says
+// which usernames exist (Fenici standard, section 4).
+const BAD_CREDENTIALS = 'That username or password is wrong'
+const BAD_CODE = 'That code is wrong or has expired'
 
 // A precomputed bcrypt hash compared against when the username does not exist,
 // so a missing user takes the same time as a wrong password — closing the login
@@ -71,6 +77,7 @@ function establishSession (req, res, user, next, details) {
       display_name: user.display_name,
       role: user.role,
       must_enrol_2fa: mustEnrol,
+      theme: user.theme || 'auto',
       demo: isDemo(),
       csrf_token: csrf
     }))
@@ -107,7 +114,7 @@ router.post('/login', validate(loginSchema), (req, res, next) => {
     recordFailure(key)
     recordFailure(userKey, GLOBAL_MAX_ATTEMPTS)
     logActivity('auth', user?.id ?? null, user?.id ?? null, 'login_failed', { reason: 'credentials' })
-    return next(new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid username or password'))
+    return next(new ApiError(401, 'INVALID_CREDENTIALS', BAD_CREDENTIALS))
   }
 
   // A deactivated login must not be able to establish a fresh session — data
@@ -129,7 +136,7 @@ router.post('/login', validate(loginSchema), (req, res, next) => {
       recordFailure(key)
       recordFailure(userKey, GLOBAL_MAX_ATTEMPTS)
       logActivity('auth', user.id, user.id, 'login_failed', { reason: '2fa' })
-      return next(new ApiError(401, 'INVALID_2FA', 'Invalid or expired authentication code'))
+      return next(new ApiError(401, 'INVALID_2FA', BAD_CODE))
     }
   }
 
@@ -157,14 +164,29 @@ router.post('/logout', (req, res) => {
  *     summary: Current authenticated user (and CSRF token)
  */
 router.get('/me', requireAuth, (req, res) => {
-  const user = sqlite.prepare('SELECT id, username, display_name, role, totp_enabled FROM users WHERE id = ?').get(req.session.userId)
+  const user = sqlite.prepare('SELECT id, username, display_name, role, totp_enabled, theme FROM users WHERE id = ?').get(req.session.userId)
   res.json(ok({
     ...user,
     totp_enabled: !!user.totp_enabled,
+    theme: user.theme || 'auto',
     must_enrol_2fa: mustEnrolSecondFactor(user),
     demo: isDemo(),
     csrf_token: ensureCsrfToken(req.session)
   }))
+})
+
+/**
+ * @openapi
+ * /auth/preferences:
+ *   put:
+ *     tags: [Auth]
+ *     summary: Set the signed-in user's own preferences (theme auto, light or dark)
+ */
+// Cosmetic and per user, so it is allowed in the demo too.
+router.put('/preferences', requireAuth, validate(preferencesSchema), (req, res) => {
+  sqlite.prepare('UPDATE users SET theme = ?, updated_at = ? WHERE id = ?')
+    .run(req.body.theme, new Date().toISOString(), req.session.userId)
+  res.json(ok({ theme: req.body.theme }))
 })
 
 /**
