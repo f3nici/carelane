@@ -85,7 +85,8 @@ describe('applyTheme (browser side)', () => {
       removeAttribute: k => attrs.delete(k),
       getAttribute: k => (attrs.has(k) ? attrs.get(k) : null)
     }
-    vi.stubGlobal('document', { documentElement: root, querySelectorAll: () => [] })
+    // Vue's runtime-dom makes a template element when it loads.
+    vi.stubGlobal('document', { documentElement: root, querySelectorAll: () => [], createElement: () => ({}) })
     return { store, root }
   }
 
