@@ -2,9 +2,11 @@
  * CareLane styles: Material, kept quiet (the same look as Fiscus).
  *
  * Tonal surfaces on a blue-grey ground; white cards under one large radius,
- * with no edge and no shadow at rest; pill buttons; the cobalt primary on a
- * screen's main action. Colour otherwise only where something is due, wrong or
- * done. Light by default, dark when the device asks for it. Mobile first: a
+ * with no edge and no shadow at rest; pill buttons; CareLane's violet primary
+ * on a screen's main action. Colour otherwise only where something is due,
+ * wrong or done. Auto (the default) follows the device; a user can choose
+ * Light or Dark in Settings, which /theme.js applies as `data-theme` on <html>
+ * before the first paint. Mobile first: a
  * bottom navigation bar and a menu that slides in on a phone, a sidebar on a
  * wide screen; dialogs rise as sheets on a phone.
  *
@@ -41,13 +43,13 @@
     --c-outline: 138 143 150;     /* text fields: 3:1 on white */
     --c-control: 214 217 221;     /* chips and quiet edges */
     --c-rule: 230 232 235;
-    --c-primary: 29 95 214;
+    --c-primary: 103 80 164;      /* #6750a4 violet: 6.4:1 with white */
     --c-on-primary: 255 255 255;
-    --c-accent: 29 95 214;        /* links and highlights read in the primary */
+    --c-accent: 103 80 164;       /* links and highlights read in the primary */
     --c-tonal: 230 235 242;       /* a tonal button */
     --c-tonal-hover: 219 226 236;
-    --c-indicator: 214 230 251;   /* the screen, tab or choice you are on */
-    --c-on-indicator: 10 58 128;
+    --c-indicator: 234 221 255;   /* the screen, tab or choice you are on */
+    --c-on-indicator: 33 0 93;
     --c-nav: 234 238 243;
     --c-inverse: 46 49 53;        /* the snackbar */
     --c-on-inverse: 241 243 245;
@@ -63,8 +65,41 @@
     color-scheme: light;
   }
 
+  /* Dark: chosen in Settings (`data-theme="dark"`), or Auto on a device that
+     prefers dark. The two blocks hold the same values; keep them in step. */
+  :root[data-theme='dark'] {
+    --c-ground: 17 18 20;
+    --c-surface: 28 29 32;
+    --c-raised: 36 38 42;
+    --c-hover: 38 40 44;
+    --c-active: 46 48 53;
+    --c-fg: 233 234 236;
+    --c-muted: 168 171 177;
+    --c-outline: 139 144 152;
+    --c-control: 61 64 69;
+    --c-rule: 43 45 49;
+    --c-primary: 208 188 255;   /* a lighter tint of the violet */
+    --c-on-primary: 56 30 114;
+    --c-accent: 208 188 255;
+    --c-tonal: 42 46 53;
+    --c-tonal-hover: 52 57 66;
+    --c-indicator: 79 55 139;
+    --c-on-indicator: 234 221 255;
+    --c-nav: 24 25 28;
+    --c-inverse: 230 231 234;
+    --c-on-inverse: 27 28 31;
+    --c-success: 109 213 140;
+    --c-warning: 232 180 90;
+    --c-danger: 242 119 127;
+    --c-info: 125 211 252;
+    --c-scrim: 0 0 0;
+    --scrim-alpha: 0.6;
+    --float-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme='light']) {
       --c-ground: 17 18 20;
       --c-surface: 28 29 32;
       --c-raised: 36 38 42;
@@ -75,13 +110,13 @@
       --c-outline: 139 144 152;
       --c-control: 61 64 69;
       --c-rule: 43 45 49;
-      --c-primary: 168 199 250;
-      --c-on-primary: 6 46 111;
-      --c-accent: 168 199 250;
+      --c-primary: 208 188 255;   /* a lighter tint of the violet */
+      --c-on-primary: 56 30 114;
+      --c-accent: 208 188 255;
       --c-tonal: 42 46 53;
       --c-tonal-hover: 52 57 66;
-      --c-indicator: 41 64 95;
-      --c-on-indicator: 214 227 255;
+      --c-indicator: 79 55 139;
+      --c-on-indicator: 234 221 255;
       --c-nav: 24 25 28;
       --c-inverse: 230 231 234;
       --c-on-inverse: 27 28 31;
@@ -181,6 +216,23 @@
   .btn-ghost.is-selected {
     background: rgb(var(--c-indicator)) !important;
     color: rgb(var(--c-on-indicator)) !important;
+    font-weight: 600;
+  }
+
+  /* A segmented button: a few options side by side in one outlined pill,
+     the chosen one in the indicator tint (Auto / Light / Dark). */
+  .segmented {
+    @apply inline-flex rounded-full border p-0.5 gap-0.5;
+    border-color: rgb(var(--c-outline));
+  }
+  .segmented > button {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4 min-h-[36px] text-sm font-medium text-fg;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .segmented > button:hover:not([aria-checked='true']) { background: rgb(var(--c-hover)); }
+  .segmented > button[aria-checked='true'] {
+    background: rgb(var(--c-indicator));
+    color: rgb(var(--c-on-indicator));
     font-weight: 600;
   }
 

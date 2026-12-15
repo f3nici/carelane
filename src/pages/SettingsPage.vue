@@ -10,6 +10,7 @@ import TwoFactorSettings from '../components/TwoFactorSettings.vue'
 import PasskeySettings from '../components/PasskeySettings.vue'
 import SecurityPolicySettings from '../components/SecurityPolicySettings.vue'
 import SessionsSettings from '../components/SessionsSettings.vue'
+import AppearanceSettings from '../components/AppearanceSettings.vue'
 import BackupSettings from '../components/BackupSettings.vue'
 import GoogleCalendarSettings from '../components/GoogleCalendarSettings.vue'
 import SquareInvoicingSettings from '../components/SquareInvoicingSettings.vue'
@@ -121,6 +122,9 @@ async function testAi () {
         <BrandingSettings :settings="settings" @save="save" />
       </div>
     </section>
+
+    <!-- Appearance: every user, every role -->
+    <AppearanceSettings />
 
     <!-- Security & access -->
     <section class="rounded-xl border border-fg/10 overflow-hidden">

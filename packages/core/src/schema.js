@@ -11,6 +11,7 @@ export const users = sqliteTable('users', {
   totpSecret: text('totp_secret'), // 🔒 base32 TOTP secret (null until enrolled)
   totpEnabled: integer('totp_enabled').notNull().default(0),
   totpRecoveryCodes: text('totp_recovery_codes'), // 🔒 JSON array of bcrypt-hashed single-use codes
+  theme: text('theme').notNull().default('auto'), // auto | light | dark (Settings > Appearance)
   createdAt: text('created_at'),
   updatedAt: text('updated_at')
 })

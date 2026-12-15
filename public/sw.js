@@ -9,7 +9,7 @@
  * field. Once the shell is running offline, shift notes are captured into
  * IndexedDB and synced on reconnect (see composables/offlineDrafts.js).
  */
-const CACHE = 'carelane-shell-v3'
+const CACHE = 'carelane-shell-v4'
 
 // Non-sensitive static assets worth pre-caching on install. The hashed Vite
 // build assets (/assets/*.js, *.css) and the app shell are cached at runtime as
@@ -23,7 +23,8 @@ const PRECACHE = [
   '/maskable-512.png',
   '/apple-touch-icon.png',
   '/manifest.webmanifest',
-  '/fonts/geist-1.8.1-variable.woff2'
+  '/fonts/geist-1.8.1-variable.woff2',
+  '/theme.js'
 ]
 
 self.addEventListener('install', (event) => {

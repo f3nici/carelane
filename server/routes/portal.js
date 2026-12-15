@@ -60,7 +60,8 @@ router.post('/auth/login', validate(portalLoginSchema), (req, res, next) => {
   const account = portalService.verifyLogin(req.body.username, req.body.password)
   if (!account) {
     recordFailure(key)
-    return next(new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid username or password'))
+    // One message whether the username or the password is wrong.
+    return next(new ApiError(401, 'INVALID_CREDENTIALS', 'That username or password is wrong'))
   }
   clearAttempts(key)
   req.session.regenerate(err => {

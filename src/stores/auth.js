@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
 import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser'
+import { applyTheme } from '../composables/useTheme.js'
 
 // Remembers that a session was established so the PWA can keep working offline
 // (where /auth/me is unreachable). Only the worker's own display name/role is
@@ -13,6 +14,11 @@ function rememberSession (user) {
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ display_name: user.display_name, role: user.role }))
   } catch { /* storage may be unavailable (private mode) */ }
+}
+
+/** Follow the signed-in user's Auto / Light / Dark choice, when the server sent one. */
+function followTheme (user) {
+  if (user?.theme) applyTheme(user.theme)
 }
 
 /** Forget the persisted session marker. */
@@ -52,6 +58,7 @@ export const useAuthStore = defineStore('auth', {
         this.csrfToken = res.data.data.csrf_token
         this.offlineSession = false
         rememberSession(this.user)
+        followTheme(this.user)
       } catch (err) {
         // No response (offline, or the server is unreachable) with a known
         // prior session: keep the worker signed in so they can still capture
@@ -87,6 +94,7 @@ export const useAuthStore = defineStore('auth', {
       this.checked = true
       this.offlineSession = false
       rememberSession(this.user)
+      followTheme(this.user)
       return { totpRequired: false }
     },
     /**
@@ -103,6 +111,7 @@ export const useAuthStore = defineStore('auth', {
       this.checked = true
       this.offlineSession = false
       rememberSession(this.user)
+      followTheme(this.user)
     },
     /** Whether this browser can do WebAuthn (gates the passkey UI). */
     supportsPasskeys () {

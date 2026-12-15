@@ -1,8 +1,8 @@
 /**
  * Every colour is a CSS variable from src/assets/main.css, so one palette
- * serves light and dark (the device decides) and Tailwind's `/opacity`
+ * serves light and dark (Auto, Light or Dark in Settings) and Tailwind's `/opacity`
  * modifiers still work. The tokens follow Fiscus's Material look: a tonal
- * ground, white cards, a cobalt primary, quiet greys.
+ * ground, white cards, a violet primary (#6750a4), quiet greys.
  *
  * `fg` is the text colour on the ground and on cards; `mid` is muted text.
  * @type {import('tailwindcss').Config}
