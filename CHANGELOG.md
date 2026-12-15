@@ -17,9 +17,13 @@ docker pull f3nici/carelane:1.0.0     # or the published image
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html);
 tags are the bare version number (e.g. `1.0.0`, no `v` prefix).
 
-Publishing a release on GitHub builds, tests and pushes the image as
-`f3nici/carelane:<version>` and moves `latest` to it (see
-`.github/workflows/release.yml`). A pre-release pushes its version only.
+Releases publish themselves: bump `version.js` (and `package.json`), add the
+version's `## x.y.z` section here, and merge to `main`. Once CI is green, the
+Auto release workflow tags the commit, publishes the GitHub release with this
+section as its notes, and starts the Release workflow, which tests and pushes
+the image as `f3nici/carelane:<version>` and moves `latest` to it. A
+pre-release pushes its version only. Publishing a release by hand on GitHub
+still works, and Auto release then leaves it alone.
 
 ## 1.3.0
 
