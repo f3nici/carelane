@@ -2,8 +2,9 @@ name: Checks
 
 # Lint, tests and the frontend build, in one place.
 #
-# Called by Release before it publishes an image. CI runs the same steps in
-# its `check` job (the required status check on main); keep the two in step.
+# Called by CI on every push and pull request, and by Release before it
+# publishes a version, so a release never gets a weaker set of checks than a
+# branch push. There is no typecheck: the app is plain JavaScript.
 on:
   workflow_call:
 
@@ -15,11 +16,11 @@ jobs:
     name: Lint, test and build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm

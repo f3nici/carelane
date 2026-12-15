@@ -1,0 +1,8 @@
+dist
+node_modules
+data
+uploads
+coverage
+public
+package-lock.json
+*.md

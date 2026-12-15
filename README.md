@@ -93,16 +93,9 @@ encrypted at rest.
   **Portal access** tab on the participant's page. See the
   [client portal guide](docs/client-portal.md).
 
-## Tech stack
+## Screenshots
 
-| Layer      | Choice |
-|------------|--------|
-| Frontend   | Vue 3 (`<script setup>`), Vite, Tailwind, Pinia, Vue Router |
-| Backend    | Express 5, better-sqlite3, Drizzle schema |
-| Search/RAG | sqlite-vec (JS cosine fallback), `@xenova/transformers` local embeddings |
-| AI         | Claude API (`@anthropic-ai/sdk`) — Haiku for cheap tasks, Sonnet for quality |
-| Docs/API   | swagger-jsdoc + swagger-ui (`/api/docs`) |
-| Runtime    | Node.js (ESM), Docker, port `3778` |
+Screenshots of the current release are in [`docs/screenshots`](docs/screenshots).
 
 ## Quick start (Docker Compose)
 
@@ -155,53 +148,17 @@ docker compose pull
 docker compose up -d
 ```
 
-> The compose file pins `f3nici/carelane:latest`. For a reproducible deployment,
-> pin a specific version tag instead (e.g. `image: f3nici/carelane:1.0.0`) — see
-> [Releases](https://github.com/f3nici/carelane/releases).
-
-## Running from source (development)
-
-For local development (hot-reloading frontend, running tests, hacking on the
-code) you can run it directly with Node instead of Docker:
-
-```bash
-npm install
-cp .env.example .env     # set SESSION_SECRET, ENCRYPTION_SECRET, optionally ANTHROPIC_API_KEY
-npm run dev              # Express :3778 + Vite :5173 (proxies /api)
-```
-
-Migrations and seeding run automatically when the server starts. Open
-<http://localhost:5173> and log in with `DEFAULT_USERNAME` / `DEFAULT_PASSWORD`
-(default `admin` / `changeme` — change these).
-
-## Scripts
+The compose file pulls `ghcr.io/f3nici/carelane:latest`, the newest release.
+For a reproducible install pin a version instead (`image:
+ghcr.io/f3nici/carelane:<version>`, see
+[Releases](https://github.com/f3nici/carelane/releases)), or use `:beta` to
+follow every green build of `main`. The Docker Hub name, `f3nici/carelane`,
+gets the same tags and still works; releases up to 1.3.0 are only there. To build the image from a checkout
+instead:
 
 ```bash
-npm run dev        # Express (:3778) + Vite (:5173, proxies /api)
-npm run build      # build the frontend to dist/ (Express serves it in prod)
-npm start          # production server (serves dist/ and the API)
-npm run migrate    # apply idempotent SQL migrations
-npm run seed       # admin user + default settings + starter billing codes
-npm run restore    # interactive restore from a backup snapshot (stop server first)
-npm test           # Vitest unit + route integration tests
-npm run lint       # ESLint (no-semicolons / single-quote / 2-space style)
-npm run lint:fix   # auto-fix lint issues
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
-
-## Production from source
-
-Docker Compose (see [Quick start](#quick-start-docker-compose)) is the
-recommended way to run CareLane in production. To run it directly from source
-instead, build the frontend and start the production server:
-
-```bash
-npm run build      # build the frontend to dist/
-npm start          # serve dist/ + the API on port 3778
-```
-
-In production the server serves the built frontend from `dist/` and exposes the
-API on the same port. **The app refuses to start unless `SESSION_SECRET` and
-`ENCRYPTION_SECRET` are set to real values.**
 
 ## Configuration
 
@@ -267,7 +224,131 @@ the app without any real participant data.
 > `DEFAULT_USERNAME=demo` and `DEFAULT_PASSWORD=demo` so no separate
 > `admin`/`changeme` login is seeded on first boot.
 
-## Architecture
+### Data and privacy
+
+This application stores sensitive health information. Operators are responsible
+for:
+
+- Keeping `SESSION_SECRET` and `ENCRYPTION_SECRET` secret and backed up.
+- Securing the host, database file and `uploads/` directory.
+- Verifying scheduled backups.
+- Reviewing all AI-generated drafts before finalising any document.
+
+### Third-party services & their terms
+
+CareLane runs fully self-hosted, but several **optional** features call out to
+third-party services. Each is disabled until you configure it. When you enable
+one, you are using that provider under **their** terms — review them before
+sending any data. CareLane minimises what it sends (initials/short labels, top-k
+excerpts — see [Data and privacy](#data-and-privacy)), with **one exception**: Square
+invoicing sends the participant's name, email and phone, because an invoice needs
+a real recipient (called out in the table below):
+
+| Service | Used for | Required? | Terms / policies |
+|---------|----------|-----------|------------------|
+| **Anthropic (Claude API)** | AI drafting of agreements, reports, note cleanup and Q&A | Optional (no AI features without `ANTHROPIC_API_KEY`) | [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) · [Usage Policy](https://www.anthropic.com/legal/aup) · [Privacy Policy](https://www.anthropic.com/legal/privacy) |
+| **Hugging Face** | Downloading the local embedding & reranker models (`@xenova/transformers`) on first run | Effectively required for the knowledge base (models cached locally after download; inference runs on your own machine) | [Terms of Service](https://huggingface.co/terms-of-service) · [Privacy Policy](https://huggingface.co/privacy) |
+| **Google Calendar** | One-way push of scheduled shifts to your calendar | Optional ([setup guide](docs/google-calendar-setup.md)) | [Google Terms of Service](https://policies.google.com/terms) · [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) · [Privacy Policy](https://policies.google.com/privacy) |
+| **Square** | Creating draft invoices from completed shifts. **Sends the participant's name, email and phone** to Square as the invoice recipient (not minimised — invoicing needs a real addressee) | Optional ([setup guide](docs/square-invoicing-setup.md)) | [Developer Terms of Service](https://developer.squareup.com/us/en/terms) · [General Terms](https://squareup.com/au/en/legal/general/ua) · [Privacy Notice](https://squareup.com/au/en/legal/general/privacy) |
+| **ntfy** | Push notifications for plan reviews, incident follow-ups, unbilled shifts and shift reminders | Optional ([setup guide](docs/ntfy-notifications-setup.md)); defaults to the public `ntfy.sh`, or point at your own server | [Terms / Privacy](https://ntfy.sh/) |
+| **GitHub Container Registry** | Pulling the published container image (deployment only) | Optional (only if you use the published image) | [Terms of Service](https://docs.github.com/site-policy/github-terms/github-terms-of-service) · [Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement) |
+| **Docker Hub** | Mirror of the container image (deployment only) | Optional (only if you pull from Docker Hub) | [Terms of Service](https://www.docker.com/legal/docker-terms-service/) · [Privacy Policy](https://www.docker.com/legal/docker-privacy-policy/) |
+
+As the operator you are the data controller for the participant information you
+hold. Confirm each provider's terms are compatible with your NDIS and Australian
+privacy obligations before enabling an integration.
+
+## Backups and recovery
+
+Everything CareLane holds is in two directories next to the compose file, plus
+one secret:
+
+- `./data`: the SQLite database, and scheduled backups in `./data/backups`
+- `./uploads`: photos, documents and generated PDFs
+- `ENCRYPTION_SECRET` in `.env`: without it the encrypted participant data
+  cannot be read, and it cannot be rotated. Keep a copy somewhere other than
+  the host.
+
+Scheduled backups are on by default (`BACKUP_ENABLED`, daily at `BACKUP_TIME`,
+keeping `BACKUP_RETENTION` copies). Each one is integrity checked, and the app
+logs a warning at startup when the newest is older than `BACKUP_STALE_HOURS`.
+Copy `./data/backups` off the host as well.
+
+To restore, stop the app first, then pick a snapshot (the current database is
+copied aside before anything is overwritten):
+
+```bash
+docker compose stop
+docker compose run --rm carelane npm run restore
+docker compose up -d
+```
+
+A forgotten password is reset on the server, never over the web:
+
+```bash
+docker compose exec carelane npm run reset-password
+```
+
+Restores and password resets are deliberately offline only; neither is
+reachable over the API.
+
+## Development
+
+For local development (hot-reloading frontend, running tests, hacking on the
+code) you can run it directly with Node instead of Docker:
+
+```bash
+npm install
+cp .env.example .env     # set SESSION_SECRET, ENCRYPTION_SECRET, optionally ANTHROPIC_API_KEY
+npm run dev              # Express :3778 + Vite :5173 (proxies /api)
+```
+
+Migrations and seeding run automatically when the server starts. Open
+<http://localhost:5173> and log in with `DEFAULT_USERNAME` / `DEFAULT_PASSWORD`
+(default `admin` / `changeme` — change these).
+
+### Scripts
+
+```bash
+npm run dev        # Express (:3778) + Vite (:5173, proxies /api)
+npm run build      # build the frontend to dist/ (Express serves it in prod)
+npm start          # production server (serves dist/ and the API)
+npm run migrate    # apply idempotent SQL migrations
+npm run seed       # admin user + default settings + starter billing codes
+npm run restore    # interactive restore from a backup snapshot (stop server first)
+npm test           # Vitest unit + route integration tests
+npm run lint       # ESLint (no-semicolons / single-quote / 2-space style)
+npm run lint:fix   # auto-fix lint issues
+npm run format     # Prettier
+```
+
+### Production from source
+
+Docker Compose (see [Quick start](#quick-start-docker-compose)) is the
+recommended way to run CareLane in production. To run it directly from source
+instead, build the frontend and start the production server:
+
+```bash
+npm run build      # build the frontend to dist/
+npm start          # serve dist/ + the API on port 3778
+```
+
+In production the server serves the built frontend from `dist/` and exposes the
+API on the same port. **The app refuses to start unless `SESSION_SECRET` and
+`ENCRYPTION_SECRET` are set to real values.**
+
+### Tech stack
+
+| Layer      | Choice |
+|------------|--------|
+| Frontend   | Vue 3 (`<script setup>`), Vite, Tailwind, Pinia, Vue Router |
+| Backend    | Express 5, better-sqlite3, Drizzle schema |
+| Search/RAG | sqlite-vec (JS cosine fallback), `@xenova/transformers` local embeddings |
+| AI         | Claude API (`@anthropic-ai/sdk`) — Haiku for cheap tasks, Sonnet for quality |
+| Docs/API   | swagger-jsdoc + swagger-ui (`/api/docs`) |
+| Runtime    | Node.js (ESM), Docker, port `3778` |
+
+### Architecture
 
 ```
 server/
@@ -302,71 +383,36 @@ Key design points:
   action enforced in services. Whole PDFs and full participant records are never
   sent to the API; inputs are minimised (initials, bullets, top-k chunks).
 
-See [`CLAUDE.md`](CLAUDE.md) for the full development guide, hard rules and code
-style conventions.
+See [`CLAUDE.md`](CLAUDE.md) for the hard rules and code style,
+[`docs/02-architecture.md`](docs/02-architecture.md) for the full architecture,
+and [`STANDARDS.md`](STANDARDS.md) for the Fenici build standard this repo
+follows.
 
-## Data & privacy
+### Releases and changelog
 
-This application stores sensitive health information. Operators are responsible
-for:
+Releases are tracked on
+[GitHub Releases](https://github.com/f3nici/carelane/releases), each with a
+version tag you can pull (e.g. `git checkout 1.0.0`). Every green build of
+`main` is published as `:beta` and `:beta-<short sha>`; merging a version bump
+in `version.js` (with its CHANGELOG section) tags the release and publishes
+`:<version>` and `:latest`.
+See [`CHANGELOG.md`](CHANGELOG.md) for how releases are versioned and where to
+find the full history.
 
-- Keeping `SESSION_SECRET` and `ENCRYPTION_SECRET` secret and backed up.
-- Securing the host, database file and `uploads/` directory.
-- Verifying scheduled backups.
-- Reviewing all AI-generated drafts before finalising any document.
-
-## Third-party services & their terms
-
-CareLane runs fully self-hosted, but several **optional** features call out to
-third-party services. Each is disabled until you configure it. When you enable
-one, you are using that provider under **their** terms — review them before
-sending any data. CareLane minimises what it sends (initials/short labels, top-k
-excerpts — see [Data & privacy](#data--privacy)), with **one exception**: Square
-invoicing sends the participant's name, email and phone, because an invoice needs
-a real recipient (called out in the table below):
-
-| Service | Used for | Required? | Terms / policies |
-|---------|----------|-----------|------------------|
-| **Anthropic (Claude API)** | AI drafting of agreements, reports, note cleanup and Q&A | Optional (no AI features without `ANTHROPIC_API_KEY`) | [Commercial Terms](https://www.anthropic.com/legal/commercial-terms) · [Usage Policy](https://www.anthropic.com/legal/aup) · [Privacy Policy](https://www.anthropic.com/legal/privacy) |
-| **Hugging Face** | Downloading the local embedding & reranker models (`@xenova/transformers`) on first run | Effectively required for the knowledge base (models cached locally after download; inference runs on your own machine) | [Terms of Service](https://huggingface.co/terms-of-service) · [Privacy Policy](https://huggingface.co/privacy) |
-| **Google Calendar** | One-way push of scheduled shifts to your calendar | Optional ([setup guide](docs/google-calendar-setup.md)) | [Google Terms of Service](https://policies.google.com/terms) · [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy) · [Privacy Policy](https://policies.google.com/privacy) |
-| **Square** | Creating draft invoices from completed shifts. **Sends the participant's name, email and phone** to Square as the invoice recipient (not minimised — invoicing needs a real addressee) | Optional ([setup guide](docs/square-invoicing-setup.md)) | [Developer Terms of Service](https://developer.squareup.com/us/en/terms) · [General Terms](https://squareup.com/au/en/legal/general/ua) · [Privacy Notice](https://squareup.com/au/en/legal/general/privacy) |
-| **ntfy** | Push notifications for plan reviews, incident follow-ups, unbilled shifts and shift reminders | Optional ([setup guide](docs/ntfy-notifications-setup.md)); defaults to the public `ntfy.sh`, or point at your own server | [Terms / Privacy](https://ntfy.sh/) |
-| **Docker Hub** | Pulling/publishing the container image (deployment only) | Optional (only if you use the published image) | [Terms of Service](https://www.docker.com/legal/docker-terms-service/) · [Privacy Policy](https://www.docker.com/legal/docker-privacy-policy/) |
-
-As the operator you are the data controller for the participant information you
-hold. Confirm each provider's terms are compatible with your NDIS and Australian
-privacy obligations before enabling an integration.
-
-## Security
+### Security reports
 
 Found a vulnerability? Please report it privately — see
 [`SECURITY.md`](SECURITY.md). Do not open a public issue for security reports.
 
-## Releases & changelog
+## Licence
 
-Releases are tracked on
-[GitHub Releases](https://github.com/f3nici/carelane/releases), each with a
-version tag you can pull (e.g. `git checkout 1.0.0`) and auto-generated notes.
-See [`CHANGELOG.md`](CHANGELOG.md) for how releases are versioned and where to
-find the full history.
+CareLane is source-available under the
+**[PolyForm Noncommercial License 1.0.0](LICENSE)**, copyright Fenici.
 
-## License
+You may use, modify, self-host and share it for any noncommercial purpose.
+Commercial use, including running a for-profit support practice on it, needs a
+written licence from Fenici: see [`COMMERCIAL-LICENCE.md`](COMMERCIAL-LICENCE.md)
+or contact <admin@fenici.com.au>.
 
-Licensed under the **[MIT License with the Commons Clause](LICENSE)**.
-
-CareLane is source-available and free to **use, modify, self-host and fork** —
-including running your own (paid) support-work practice with it: tracking
-participants, keeping notes, and sending invoices. Fork it, change it, share
-your changes — all fine.
-
-The one thing the Commons Clause forbids is **selling the software itself** —
-which it explicitly defines to include **hosting it as a paid service / SaaS for
-others** or charging fees whose value derives substantially from CareLane's
-functionality. In short: build on it and run your own business with it, but
-don't turn CareLane into a product you sell or rent to other people.
-
-> Note: the Commons Clause removes the right to "Sell", so strictly speaking
-> this is a *source-available* licence rather than an OSI-approved open-source
-> one. Want to offer CareLane commercially (host it for others, sell it)? Contact
-> <admin@fenici.com.au> for a separate licence.
+Releases up to and including 1.3.0 were published under the MIT License with
+the Commons Clause.

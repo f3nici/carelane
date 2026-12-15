@@ -1,6 +1,9 @@
 services:
   carelane:
-    image: f3nici/carelane:latest # Recommend to use version tags
+    # GitHub's registry is the main one. The Docker Hub name, f3nici/carelane,
+    # gets the same tags and still works. Pin a version (e.g. :1.3.0) for a
+    # reproducible install, or use :beta to follow main.
+    image: ghcr.io/f3nici/carelane:latest
     container_name: carelane
     ports:
       - 8000:3778
