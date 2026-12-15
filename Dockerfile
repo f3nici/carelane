@@ -14,7 +14,9 @@ WORKDIR /app
 # unused CUDA download.
 COPY package.json package-lock.json .npmrc ./
 COPY packages/core/package.json ./packages/core/package.json
-RUN npm ci
+# The frontend build needs no native addons, so skip their install scripts
+# (better-sqlite3 would otherwise try to compile here, with no compiler).
+RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build
 
