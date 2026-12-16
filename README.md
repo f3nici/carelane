@@ -19,6 +19,10 @@ encrypted at rest.
 
 ## Features
 
+- **Sign-in and look** — sign in with a passkey first, or a username and
+  password with an optional authenticator code. Passwords are hashed with
+  argon2id. Auto, Light or Dark in Settings, Auto following the device, in the
+  Fenici look (Material, Geist).
 - **Participants/clients** — encrypted PII, NDIS number searchable via a
   blind-index HMAC, soft-delete only.
 - **Service agreements** — questionnaire → AI-drafted agreement → human review →
@@ -95,7 +99,42 @@ encrypted at rest.
 
 ## Screenshots
 
-Screenshots of the current release are in [`docs/screenshots`](docs/screenshots).
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/dashboard.png" alt="The dashboard: clients, upcoming shifts, unbilled shifts, agreements and documents expiring, incident follow-ups and the next shifts"></td>
+    <td width="50%"><img src="docs/screenshots/dashboard-dark.png" alt="The dashboard in dark mode"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The dashboard</sub></td>
+    <td align="center"><sub>The same, in dark</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/sign-in.png" alt="The sign-in page: a passkey first, or a username and password"></td>
+    <td width="50%"><img src="docs/screenshots/roster-dark.png" alt="The roster's month view in dark mode, with the next 14 days beside it"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Sign in with a passkey, or a password</sub></td>
+    <td align="center"><sub>The roster</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/phone-dashboard.png" alt="The dashboard on a phone, with bottom tabs"></td>
+    <td width="33%"><img src="docs/screenshots/phone-roster.png" alt="The roster on a phone"></td>
+    <td width="33%"><img src="docs/screenshots/phone-clients.png" alt="Clients on a phone in dark mode"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>On a phone</sub></td>
+    <td align="center"><sub>The roster</sub></td>
+    <td align="center"><sub>Clients, in dark</sub></td>
+  </tr>
+</table>
+
+<sub>Everything in these screenshots is made up. CI takes a fresh set, light and dark, desktop and phone, on every pull request.</sub>
 
 ## Quick start (Docker Compose)
 
