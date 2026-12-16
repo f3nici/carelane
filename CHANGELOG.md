@@ -27,6 +27,11 @@ only. Every green build of `main` is also published as `:beta` and
 `:beta-<short sha>`. Publishing a release by hand on GitHub
 still works, and Auto release then leaves it alone.
 
+## Unreleased
+
+- README: screenshots of the current look (light and dark, desktop and phone,
+  and the sign-in page), and the sign-in and look under Features.
+
 ## 1.4.0
 
 ### Security
