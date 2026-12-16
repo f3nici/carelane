@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import bcrypt from 'bcryptjs'
+import { hashPassword, verifyPassword, needsRehash } from '@carelane/core'
 import QRCode from 'qrcode'
 import { sqlite } from '../db/connection.js'
 import { validate } from '../middleware/validate.js'
@@ -29,10 +29,10 @@ const router = Router()
 const BAD_CREDENTIALS = 'That username or password is wrong'
 const BAD_CODE = 'That code is wrong or has expired'
 
-// A precomputed bcrypt hash compared against when the username does not exist,
+// A precomputed argon2id hash compared against when the username does not exist,
 // so a missing user takes the same time as a wrong password — closing the login
 // timing oracle that would otherwise reveal valid usernames.
-const DUMMY_HASH = bcrypt.hashSync('carelane-timing-equaliser', 12)
+const DUMMY_HASH = hashPassword('carelane-timing-equaliser')
 
 // The username-only throttle tolerates more failures than the per-IP one (it is
 // shared across every source IP) so genuine operator typos never lock the
@@ -107,9 +107,9 @@ router.post('/login', validate(loginSchema), (req, res, next) => {
   }
 
   const user = sqlite.prepare('SELECT * FROM users WHERE username = ?').get(req.body.username)
-  // Always run a bcrypt compare (against a dummy hash when the user is absent)
+  // Always run a password check (against a dummy hash when the user is absent)
   // so response time does not reveal whether the username exists.
-  const passwordOk = bcrypt.compareSync(req.body.password, user ? user.password_hash : DUMMY_HASH)
+  const passwordOk = verifyPassword(req.body.password, user ? user.password_hash : DUMMY_HASH)
   if (!user || !passwordOk) {
     recordFailure(key)
     recordFailure(userKey, GLOBAL_MAX_ATTEMPTS)
@@ -138,6 +138,13 @@ router.post('/login', validate(loginSchema), (req, res, next) => {
       logActivity('auth', user.id, user.id, 'login_failed', { reason: '2fa' })
       return next(new ApiError(401, 'INVALID_2FA', BAD_CODE))
     }
+  }
+
+  // A password kept from before argon2id (bcrypt) becomes argon2id now, while
+  // the plain password is at hand. Nobody has to reset anything.
+  if (needsRehash(user.password_hash)) {
+    sqlite.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+      .run(hashPassword(req.body.password), new Date().toISOString(), user.id)
   }
 
   clearAttempts(key)
@@ -309,7 +316,7 @@ router.post('/2fa/enable', requireAuth, demoLock, validate(totpConfirmSchema), (
  */
 router.post('/2fa/disable', requireAuth, demoLock, validate(totpDisableSchema), (req, res, next) => {
   const user = sqlite.prepare('SELECT * FROM users WHERE id = ?').get(req.session.userId)
-  if (!user || !bcrypt.compareSync(req.body.password, user.password_hash)) {
+  if (!user || !verifyPassword(req.body.password, user.password_hash)) {
     return next(new ApiError(401, 'INVALID_CREDENTIALS', 'Password is incorrect'))
   }
   twoFactor.disable(req.session.userId)
@@ -354,7 +361,7 @@ router.post('/passkeys/register/options', requireAuth, demoLock, async (req, res
     // Re-authenticate before issuing a new passwordless login factor: a hijacked
     // session must not be able to silently enrol an attacker's authenticator.
     // 403 (not 401) so the API client shows the error instead of logging out.
-    if (!req.body?.password || !bcrypt.compareSync(req.body.password, user.password_hash)) {
+    if (!req.body?.password || !verifyPassword(req.body.password, user.password_hash)) {
       return next(new ApiError(403, 'REAUTH_REQUIRED', 'Enter your current password to add a passkey'))
     }
     const options = await passkeys.beginRegistration(req.session.userId, user, rpContext(req))
@@ -412,7 +419,7 @@ router.delete('/passkeys/:id', requireAuth, demoLock, (req, res, next) => {
     // re-auth already enforced on passkey registration and 2FA disable. 403 (not
     // 401) so the client surfaces the error instead of logging the user out.
     const user = sqlite.prepare('SELECT password_hash FROM users WHERE id = ?').get(req.session.userId)
-    if (!req.body?.password || !user || !bcrypt.compareSync(req.body.password, user.password_hash)) {
+    if (!req.body?.password || !user || !verifyPassword(req.body.password, user.password_hash)) {
       return next(new ApiError(403, 'REAUTH_REQUIRED', 'Enter your current password to remove a passkey'))
     }
     passkeys.deleteCredential(req.session.userId, Number(req.params.id))

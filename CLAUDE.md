@@ -87,7 +87,9 @@ and `npm test` must pass; CI runs the same through `.github/workflows/checks.yml
   (the WebAuthn challenge is the anti-forgery guard); registration/management
   sits behind the normal auth+CSRF gate. RP id/origin auto-derive from the
   request unless pinned via `WEBAUTHN_RP_ID`/`WEBAUTHN_ORIGIN`.
-- Passwords are bcrypt-hashed (cost 12, `accountService.js`). Logged-in users
+- Passwords are argon2id-hashed (19 MiB, 2 passes, 1 lane; `packages/core/src/utils/passwords.js`,
+  pure JS so core still runs on both hosts). A bcrypt hash from before still
+  verifies and is rehashed at that sign-in (staff and portal). Logged-in users
   change theirs in Settings (current password required); a forgotten password is
   reset offline via `npm run reset-password` — never over the API.
 - Backups can be restored only via the offline `npm run restore` CLI (never over

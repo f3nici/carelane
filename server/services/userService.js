@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs'
+import { hashPassword } from '@carelane/core'
 import { sqlite } from '../db/connection.js'
 import { ApiError } from '../middleware/errorHandler.js'
 import { destroyOtherSessions } from './accountService.js'
@@ -6,7 +6,7 @@ import { destroyOtherSessions } from './accountService.js'
 /**
  * User (login) management for multi-user CareLane. Admin-only: lists, creates
  * and updates support-worker logins, resets their passwords and deactivates
- * them. Passwords are bcrypt-hashed (cost 12) to match the seed and core
+ * them. Passwords are argon2id-hashed (core's hashPassword), as the seed and core
  * accountService — never reversibly encrypted.
  *
  * Users are never hard-deleted: their id is referenced by the regulated records
@@ -15,7 +15,6 @@ import { destroyOtherSessions } from './accountService.js'
  * intact.
  */
 
-const BCRYPT_COST = 12
 const now = () => new Date().toISOString()
 
 /** Public shape of a user row (never exposes the password hash or 2FA secret). */
@@ -57,7 +56,7 @@ export function createUser (data) {
   const existing = sqlite.prepare('SELECT id FROM users WHERE username = ?').get(data.username)
   if (existing) throw new ApiError(409, 'USERNAME_TAKEN', 'That username is already in use')
   const ts = now()
-  const hash = bcrypt.hashSync(data.password, BCRYPT_COST)
+  const hash = hashPassword(data.password)
   const id = sqlite.prepare(`INSERT INTO users (username, password_hash, display_name, role, active, created_at, updated_at)
     VALUES (?, ?, ?, ?, 1, ?, ?)`).run(data.username, hash, data.display_name, data.role, ts, ts).lastInsertRowid
   return getUser(id)
@@ -112,6 +111,6 @@ export function resetPassword (id, newPassword) {
   const user = sqlite.prepare('SELECT id FROM users WHERE id = ?').get(id)
   if (!user) throw new ApiError(404, 'NOT_FOUND', 'User not found')
   sqlite.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
-    .run(bcrypt.hashSync(newPassword, BCRYPT_COST), now(), id)
+    .run(hashPassword(newPassword), now(), id)
   destroyOtherSessions(id, '')
 }

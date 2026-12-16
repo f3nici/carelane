@@ -73,7 +73,7 @@ random 12-byte IV, and the fixed salts `carelane-pii-v1` (encryption) and
 **In `@carelane/core`** (portable — both hosts):
 
 `cryptoService`, `activityService` (audit hash-chain), `settingsService`,
-`accountService` (bcrypt via `bcryptjs`), `billingService`, `templateService`,
+`accountService` (argon2id via `@noble/hashes`, bcrypt still verified), `billingService`, `templateService`,
 `clientService`, `agreementService`, `shiftService`, `goalService`,
 `medicationService`, `restrictivePracticeService`, `reportService`,
 `clientDocumentService` (metadata only), `incidentService` (CRUD + lifecycle +
