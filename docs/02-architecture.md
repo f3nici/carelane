@@ -166,7 +166,7 @@ short version and the hard rules are in [CLAUDE.md](../CLAUDE.md).
   narrative rendered from Markdown, never raw — plus attached photos) and
   **completed documents**. It is a wholly separate auth
   surface from staff: `client_portal_accounts` (one per participant, username +
-  bcrypt hash, `active` toggle) is unrelated to the `users` table, and a portal
+  argon2id hash, `active` toggle) is unrelated to the `users` table, and a portal
   session stores only `req.session.portalClientId` — never a `userId` — so a
   portal credential can never satisfy staff `requireAuth`/`attachAccess`, and a
   staff cookie can never satisfy `requirePortalAuth` (mutually exclusive). Portal

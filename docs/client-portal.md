@@ -73,7 +73,8 @@ alongside, and a **Sign out** button.
   the staff authentication middleware — and vice versa.
 - Every portal API route is scoped to the signed-in participant's `client_id`, so
   a participant can only ever read their own notes and documents.
-- The passwords are bcrypt-hashed (cost 12), exactly like staff logins. Sign-in
+- The passwords are argon2id-hashed, exactly like staff logins (a bcrypt one
+  from before is rehashed at its next sign-in). Sign-in
   is brute-force throttled and survives restarts.
 - Portal sign-ins are written to the append-only audit trail
   (`client` entity, `portal_login` action).

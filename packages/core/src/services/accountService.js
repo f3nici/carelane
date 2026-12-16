@@ -1,16 +1,15 @@
-import bcrypt from 'bcryptjs'
+import { hashPassword, verifyPassword } from '../utils/passwords.js'
 import { ApiError } from '../errors.js'
 
 /**
  * Account credential management (password changes). Kept in the service layer
- * so routes never deal with hashing directly. Passwords are bcrypt-hashed
- * (cost 12, matching the seed) — they are never reversibly encrypted. bcryptjs
- * is pure JS, so this runs on both hosts.
+ * so routes never deal with hashing directly. Passwords are argon2id-hashed
+ * (utils/passwords.js, a bcrypt hash from before still verifies) — they are
+ * never reversibly encrypted. It is pure JS, so this runs on both hosts.
  * @param {import('./index.js').CoreContext} ctx
  */
 export function createAccountService (ctx) {
   const { sqlite } = ctx
-  const BCRYPT_COST = 12
   const now = () => new Date(ctx.now()).toISOString()
 
   /** Fetch a user row by id or throw 404. */
@@ -29,14 +28,14 @@ export function createAccountService (ctx) {
    */
   function changePassword (userId, currentPassword, newPassword) {
     const user = getUser(userId)
-    if (!bcrypt.compareSync(currentPassword, user.password_hash)) {
+    if (!verifyPassword(currentPassword, user.password_hash)) {
       throw new ApiError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect')
     }
-    if (bcrypt.compareSync(newPassword, user.password_hash)) {
+    if (verifyPassword(newPassword, user.password_hash)) {
       throw new ApiError(400, 'PASSWORD_UNCHANGED', 'New password must be different from the current one')
     }
     sqlite.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
-      .run(bcrypt.hashSync(newPassword, BCRYPT_COST), now(), userId)
+      .run(hashPassword(newPassword), now(), userId)
   }
 
   /**
@@ -66,7 +65,7 @@ export function createAccountService (ctx) {
     const user = sqlite.prepare('SELECT * FROM users WHERE username = ?').get(username)
     if (!user) throw new ApiError(404, 'NOT_FOUND', `No user named "${username}"`)
     sqlite.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
-      .run(bcrypt.hashSync(newPassword, BCRYPT_COST), now(), user.id)
+      .run(hashPassword(newPassword), now(), user.id)
     return user.id
   }
 

@@ -27,7 +27,14 @@ only. Every green build of `main` is also published as `:beta` and
 `:beta-<short sha>`. Publishing a release by hand on GitHub
 still works, and Auto release then leaves it alone.
 
-## Unreleased
+## 1.4.0
+
+### Security
+
+- Passwords are hashed with argon2id (19 MiB memory, 2 passes, 1 lane, as
+  OWASP suggests) in place of bcrypt, for staff and portal logins. A bcrypt
+  password still signs in and is rehashed at that sign-in, so nobody resets
+  anything.
 
 ### Look and sign-in
 

@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs'
+import { hashPassword, verifyPassword, needsRehash } from '@carelane/core'
 import { sqlite } from '../db/connection.js'
 import { services } from './_core.js'
 import { ApiError } from '../middleware/errorHandler.js'
@@ -9,7 +9,7 @@ import { ApiError } from '../middleware/errorHandler.js'
  *
  *  1. Account management (admin-facing) — create/update/reset/deactivate the
  *     single portal login attached to a participant. Credentials are a username
- *     + bcrypt password hash (cost 12, matching the staff `users` table); the
+ *     + argon2id password hash (as the staff `users` table); the
  *     hash is never returned to any API caller.
  *  2. Data reads (participant-facing) — the read-only slice a logged-in
  *     participant may see: their OWN finalised shift notes (the progress-note
@@ -22,7 +22,6 @@ import { ApiError } from '../middleware/errorHandler.js'
  * `userId` — so a portal credential can never satisfy the staff auth middleware.
  */
 
-const BCRYPT_COST = 12
 const nowIso = () => new Date().toISOString()
 
 const { crypto: cryptoService, client: clientService } = services
@@ -75,7 +74,7 @@ export function upsertAccount (clientId, data) {
     const active = data.active == null ? existing.active : (data.active ? 1 : 0)
     if (data.password) {
       sqlite.prepare('UPDATE client_portal_accounts SET username = ?, password_hash = ?, active = ?, updated_at = ? WHERE id = ?')
-        .run(data.username, bcrypt.hashSync(data.password, BCRYPT_COST), active, ts, existing.id)
+        .run(data.username, hashPassword(data.password), active, ts, existing.id)
       // A new password (often set after a suspected compromise) must end any
       // live portal session, exactly like the dedicated reset endpoint does.
       destroySessionsForClient(clientId)
@@ -90,7 +89,7 @@ export function upsertAccount (clientId, data) {
   const active = data.active == null ? 1 : (data.active ? 1 : 0)
   sqlite.prepare(`INSERT INTO client_portal_accounts (client_id, username, password_hash, active, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?)`)
-    .run(clientId, data.username, bcrypt.hashSync(data.password, BCRYPT_COST), active, ts, ts)
+    .run(clientId, data.username, hashPassword(data.password), active, ts, ts)
   return getAccountForClient(clientId)
 }
 
@@ -104,7 +103,7 @@ export function resetPassword (clientId, newPassword) {
   const existing = sqlite.prepare('SELECT id FROM client_portal_accounts WHERE client_id = ?').get(clientId)
   if (!existing) throw new ApiError(404, 'NOT_FOUND', 'No portal account for this participant')
   sqlite.prepare('UPDATE client_portal_accounts SET password_hash = ?, updated_at = ? WHERE id = ?')
-    .run(bcrypt.hashSync(newPassword, BCRYPT_COST), nowIso(), existing.id)
+    .run(hashPassword(newPassword), nowIso(), existing.id)
   destroySessionsForClient(clientId)
 }
 
@@ -140,7 +139,7 @@ export function destroySessionsForClient (clientId) {
 /**
  * Verify portal login credentials. Returns the account row (incl. client_id) on
  * success, or null on any failure (unknown user, wrong password, inactive
- * account, or the participant deactivated/deleted). Always runs a bcrypt compare
+ * account, or the participant deactivated/deleted). Always runs a password check
  * so a missing username costs the same as a wrong password.
  * @param {string} username
  * @param {string} password
@@ -148,8 +147,13 @@ export function destroySessionsForClient (clientId) {
  */
 export function verifyLogin (username, password) {
   const account = sqlite.prepare('SELECT * FROM client_portal_accounts WHERE username = ?').get(username)
-  const passwordOk = bcrypt.compareSync(password, account ? account.password_hash : DUMMY_HASH)
+  const passwordOk = verifyPassword(password, account ? account.password_hash : DUMMY_HASH)
   if (!account || !passwordOk || !account.active) return null
+  // A password kept from before argon2id (bcrypt) becomes argon2id now.
+  if (needsRehash(account.password_hash)) {
+    sqlite.prepare('UPDATE client_portal_accounts SET password_hash = ?, updated_at = ? WHERE id = ?')
+      .run(hashPassword(password), nowIso(), account.id)
+  }
   // The underlying participant must still be active and not soft-deleted.
   const client = sqlite.prepare('SELECT id, active, deleted_at FROM clients WHERE id = ?').get(account.client_id)
   if (!client || !client.active || client.deleted_at) return null
@@ -158,7 +162,7 @@ export function verifyLogin (username, password) {
 
 // Precomputed hash compared against when the username is unknown, so login
 // timing does not reveal which portal usernames exist.
-const DUMMY_HASH = bcrypt.hashSync('carelane-portal-timing-equaliser', BCRYPT_COST)
+const DUMMY_HASH = hashPassword('carelane-portal-timing-equaliser')
 
 /** Stamp the last-login time on a portal account. */
 export function touchLogin (accountId) {

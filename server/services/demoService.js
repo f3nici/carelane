@@ -1,7 +1,7 @@
 import cron from 'node-cron'
 import fs from 'node:fs'
 import path from 'node:path'
-import bcrypt from 'bcryptjs'
+import { hashPassword } from '@carelane/core'
 import { sqlite } from '../db/connection.js'
 import config from '../config.js'
 import { seed } from '../db/seed.js'
@@ -32,7 +32,6 @@ export const DEMO_PASSWORD = 'demo'
 // portal sign-in page so a visitor can see the participant-facing view.
 export const DEMO_PORTAL_USERNAME = 'aisha'
 
-const BCRYPT_COST = 12
 const nowIso = () => new Date().toISOString()
 
 /** Whether the app is running as a public demo. */
@@ -86,7 +85,7 @@ function wipeData () {
  * @returns {number} the user id
  */
 function ensureDemoUser (username, displayName, role) {
-  const hash = bcrypt.hashSync(DEMO_PASSWORD, BCRYPT_COST)
+  const hash = hashPassword(DEMO_PASSWORD)
   const ts = nowIso()
   const existing = sqlite.prepare('SELECT id FROM users WHERE username = ?').get(username)
   if (existing) {

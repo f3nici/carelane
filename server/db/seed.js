@@ -1,4 +1,4 @@
-import bcrypt from 'bcryptjs'
+import { hashPassword } from '@carelane/core'
 import { sqlite } from './connection.js'
 import { migrate } from './migrate.js'
 import config from '../config.js'
@@ -89,7 +89,7 @@ export function seed () {
 
   const userCount = sqlite.prepare('SELECT COUNT(*) AS c FROM users').get().c
   if (userCount === 0) {
-    const hash = bcrypt.hashSync(config.defaultPassword, 12)
+    const hash = hashPassword(config.defaultPassword)
     sqlite.prepare(`INSERT INTO users (username, password_hash, display_name, role, created_at, updated_at)
       VALUES (?, ?, ?, 'admin', ?, ?)`).run(config.defaultUsername, hash, 'Administrator', ts, ts)
     console.log(`seeded default admin user '${config.defaultUsername}'`)
