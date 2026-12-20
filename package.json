@@ -38,11 +38,11 @@
     "packages/*"
   ],
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@carelane/core": "*",
     "@huggingface/transformers": "^4.3.2",
     "@simplewebauthn/browser": "^14.2.0",
-    "@simplewebauthn/server": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "archiver": "^8.0.0",
     "axios": "^1.22.0",
     "bcryptjs": "^3.0.3",
@@ -54,12 +54,12 @@
     "express-session": "^1.19.0",
     "helmet": "^9.0.0",
     "mammoth": "^1.13.1",
-    "marked": "^18.4.1",
+    "marked": "^18.4.2",
     "multer": "^2.5.0",
     "node-cron": "^4.6.0",
     "pdf-parse": "^2.4.5",
     "pdfkit": "^0.21.0",
-    "pinia": "^4.1.0",
+    "pinia": "^4.1.1",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "sqlite-vec": "^0.1.9",
@@ -67,7 +67,7 @@
     "swagger-ui-express": "^5.0.1",
     "vue": "^3.5.47",
     "vue-cal": "^4.10.2",
-    "vue-router": "^5.7.1",
+    "vue-router": "^5.7.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
