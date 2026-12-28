@@ -4,6 +4,7 @@ import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import StatusBadge from './StatusBadge.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import { today } from '../utils/time.js'
 
 const props = defineProps({
   clientId: { type: [String, Number], required: true },
@@ -18,6 +19,8 @@ const toast = useToastStore()
 const goals = ref([])
 const expanded = ref({}) // goalId -> full goal (with progress)
 const showNew = ref(false)
+// True while a save runs, so the Save button cannot send it twice.
+const saving = ref(false)
 const editingId = ref(null)
 const pendingDelete = ref(null) // goal awaiting delete confirmation
 const STATUSES = ['active', 'achieved', 'on_hold', 'discontinued']
@@ -60,6 +63,7 @@ function payload () {
 
 async function saveGoal () {
   if (!form.title.trim()) return
+  saving.value = true
   try {
     if (editingId.value) await api.put(`/clients/${props.clientId}/goals/${editingId.value}`, payload())
     else await api.post(`/clients/${props.clientId}/goals`, payload())
@@ -67,7 +71,9 @@ async function saveGoal () {
     showNew.value = false
     editingId.value = null
     await load()
-  } catch { /* toast via interceptor */ }
+  } catch { /* toast via interceptor */ } finally {
+    saving.value = false
+  }
 }
 
 async function setStatus (goal, status) {
@@ -98,7 +104,7 @@ async function openGoal (goal) {
   }
   const res = await api.get(`/clients/${props.clientId}/goals/${goal.id}`)
   expanded.value[goal.id] = res.data
-  if (!progressForm[goal.id]) progressForm[goal.id] = { note_date: new Date().toISOString().slice(0, 10), progress_rating: '', body: '' }
+  if (!progressForm[goal.id]) progressForm[goal.id] = { note_date: today(), progress_rating: '', body: '' }
 }
 
 async function addProgress (goalId) {
@@ -111,7 +117,7 @@ async function addProgress (goalId) {
   }
   const res = await api.post(`/clients/${props.clientId}/goals/${goalId}/progress`, body)
   expanded.value[goalId] = res.data
-  progressForm[goalId] = { note_date: new Date().toISOString().slice(0, 10), progress_rating: '', body: '' }
+  progressForm[goalId] = { note_date: today(), progress_rating: '', body: '' }
   toast.push('Progress logged', 'success')
   await load()
 }
@@ -135,10 +141,10 @@ async function removeProgress (goalId, noteId) {
 
     <form v-if="showNew" class="rounded-lg border border-fg/10 p-4 mb-4 space-y-3" @submit.prevent="saveGoal">
       <p class="text-sm font-medium">{{ editingId ? 'Edit goal' : 'New goal' }}</p>
-      <div><label class="label">Goal *</label><input v-model="form.title" class="input" placeholder="e.g. Travel independently by bus" required /></div>
-      <div><label class="label">Description</label><textarea v-model="form.description" class="input" rows="2" placeholder="What does success look like?" /></div>
+      <div><label class="label">Goal *</label><input dir="auto" v-model="form.title" class="input" placeholder="e.g. Travel independently by bus" required /></div>
+      <div><label class="label">Description</label><textarea dir="auto" v-model="form.description" class="input" rows="2" placeholder="What does success look like?" /></div>
       <div class="grid sm:grid-cols-3 gap-3">
-        <div><label class="label">Category</label><input v-model="form.category" class="input" placeholder="e.g. Independence" /></div>
+        <div><label class="label">Category</label><input dir="auto" v-model="form.category" class="input" placeholder="e.g. Independence" /></div>
         <div>
           <label class="label">Status</label>
           <select v-model="form.status" class="input">
@@ -148,7 +154,7 @@ async function removeProgress (goalId, noteId) {
         <div><label class="label">Target date</label><input v-model="form.target_date" type="date" class="input" /></div>
       </div>
       <div class="flex gap-2">
-        <button class="btn-primary" type="submit">Save</button>
+        <button class="btn-primary" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
         <button class="btn-ghost" type="button" @click="showNew = false">Cancel</button>
       </div>
     </form>
@@ -204,7 +210,7 @@ async function removeProgress (goalId, noteId) {
                 </select>
               </div>
             </div>
-            <div><label class="label">Note</label><textarea v-model="progressForm[g.id].body" class="input" rows="2" placeholder="What progress was observed this period?" /></div>
+            <div><label class="label">Note</label><textarea dir="auto" v-model="progressForm[g.id].body" class="input" rows="2" placeholder="What progress was observed this period?" /></div>
             <button class="btn-primary" @click="addProgress(g.id)">Log progress</button>
           </div>
         </div>

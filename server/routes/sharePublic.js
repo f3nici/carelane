@@ -4,7 +4,7 @@ import path from 'node:path'
 import * as shareLinkService from '../services/shareLinkService.js'
 import { getReport } from '../services/reportService.js'
 import { getClientDocument, CLIENT_DOC_DIR } from '../services/clientDocumentService.js'
-import { getSettings } from '../services/settingsService.js'
+import { getSettings, timeZone } from '../services/settingsService.js'
 import { renderPdf, pdfPath, safeFilename } from '../utils/pdfRenderer.js'
 import { sanitizeDownloadName } from '../utils/fileType.js'
 import { demoLock } from '../middleware/auth.js'
@@ -37,7 +37,7 @@ function esc (value) {
 /** A friendly date like "7 July 2026" from an ISO timestamp. */
 function niceDate (iso) {
   try {
-    return new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
+    return new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: timeZone() })
   } catch { return iso }
 }
 

@@ -8,6 +8,7 @@ import { logActivity, diffChanges } from '../services/activityService.js'
 import { renderPdf, pdfPath, safeFilename } from '../utils/pdfRenderer.js'
 import { parsePagination, paginationMeta, ok } from '../utils/pagination.js'
 import { ApiError } from '../middleware/errorHandler.js'
+import { assertFresh } from '../middleware/staleEdit.js'
 
 const router = Router()
 
@@ -66,6 +67,7 @@ router.get('/:id', (req, res) => {
 
 router.put('/:id', validatePartial(incidentReportSchema), (req, res) => {
   const before = incidentService.getIncident(Number(req.params.id))
+  assertFresh(req, before.updated_at)
   const incident = incidentService.updateIncident(Number(req.params.id), req.body)
   let action = 'updated'
   if (before.status !== 'closed' && incident.status === 'closed') action = 'closed'

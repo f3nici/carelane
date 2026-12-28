@@ -86,7 +86,7 @@ onMounted(async () => {
     <div class="card grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <label class="text-xs text-mid space-y-1 lg:col-span-3">
         <span>Search notes</span>
-        <input v-model="search" type="search" placeholder="Keywords in body, support provided, location, participant…" class="input w-full" />
+        <input dir="auto" v-model="search" type="search" placeholder="Keywords in body, support provided, location, participant…" class="input w-full" />
       </label>
       <label class="text-xs text-mid space-y-1">
         <span>Participant</span>
@@ -127,7 +127,7 @@ onMounted(async () => {
         <tbody>
           <tr v-for="s in shifts" :key="s.id" class="border-b border-fg/5 hover:bg-fg/5">
             <td class="p-3"><router-link :to="`/shifts/${s.id}`" class="text-accent hover:underline">{{ s.shift_date }}</router-link></td>
-            <td class="p-3">{{ s.client_display_name }}</td>
+            <td class="p-3"><bdi>{{ s.client_display_name }}</bdi></td>
             <td class="p-3">{{ s.duration_hours || '—' }}</td>
             <td class="p-3 text-xs text-mid">{{ s.billing_code || '—' }}</td>
             <td class="p-3">

@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import { useAuthStore } from '../stores/auth.js'
+import { formatDate } from '../utils/time.js'
 
 /**
  * Admin-only panel for creating and managing client-facing share links to ONE
@@ -82,7 +83,7 @@ const stateClass = s => s === 'active' ? 'bg-success/15 text-success' : 'bg-tona
 
 function niceDate (iso) {
   if (!iso) return ''
-  try { return new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) } catch { return iso }
+  try { return formatDate(iso) } catch { return iso }
 }
 </script>
 
@@ -101,7 +102,7 @@ function niceDate (iso) {
       <div class="grid sm:grid-cols-4 gap-3 mb-3 rounded-lg bg-fg/5 p-3">
         <div class="sm:col-span-2">
           <label class="label">Label (optional)</label>
-          <input v-model="form.label" class="input" placeholder="e.g. Plan manager – June" maxlength="200" />
+          <input dir="auto" v-model="form.label" class="input" placeholder="e.g. Plan manager – June" maxlength="200" />
         </div>
         <div>
           <label class="label">Expires in (days)</label>

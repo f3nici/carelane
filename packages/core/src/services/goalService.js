@@ -11,7 +11,8 @@ export function createGoalService (ctx, services) {
   const { getClient } = services.client
 
   const now = () => new Date(ctx.now()).toISOString()
-  const today = () => new Date(ctx.now()).toISOString().slice(0, 10)
+  // Today in the app's time zone, not UTC (a Perth morning is still yesterday in UTC).
+  const today = () => services.settings.today()
 
   /** Goal lifecycle states. */
   const GOAL_STATUSES = new Set(['active', 'achieved', 'on_hold', 'discontinued'])

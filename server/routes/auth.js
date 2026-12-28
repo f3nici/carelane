@@ -19,6 +19,7 @@ import { changePassword, destroyOtherSessions } from '../services/accountService
 import { throttleKey, globalThrottleKey, checkLockout, recordFailure, clearAttempts } from '../services/loginThrottle.js'
 import { getRequire2fa, setRequire2fa, mustEnrolSecondFactor } from '../services/securityPolicyService.js'
 import { stampDevice, listUserSessions, revokeSession } from '../services/sessionService.js'
+import { timeZone } from '../services/settingsService.js'
 import { ok } from '../utils/pagination.js'
 import config from '../config.js'
 
@@ -78,6 +79,7 @@ function establishSession (req, res, user, next, details) {
       role: user.role,
       must_enrol_2fa: mustEnrol,
       theme: user.theme || 'auto',
+      time_zone: timeZone(),
       demo: isDemo(),
       csrf_token: csrf
     }))
@@ -106,7 +108,9 @@ router.post('/login', validate(loginSchema), (req, res, next) => {
     return next(new ApiError(429, 'TOO_MANY_ATTEMPTS', `Too many failed attempts. Try again in ${Math.ceil(retryAfter / 60)} minute(s).`))
   }
 
-  const user = sqlite.prepare('SELECT * FROM users WHERE username = ?').get(req.body.username)
+  // Usernames match in any case; an exact match wins if old rows differ only by case.
+  const user = sqlite.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE ORDER BY (username = ?) DESC, id LIMIT 1')
+    .get(req.body.username, req.body.username)
   // Always run a password check (against a dummy hash when the user is absent)
   // so response time does not reveal whether the username exists.
   const passwordOk = verifyPassword(req.body.password, user ? user.password_hash : DUMMY_HASH)
@@ -177,6 +181,7 @@ router.get('/me', requireAuth, (req, res) => {
     totp_enabled: !!user.totp_enabled,
     theme: user.theme || 'auto',
     must_enrol_2fa: mustEnrolSecondFactor(user),
+    time_zone: timeZone(),
     demo: isDemo(),
     csrf_token: ensureCsrfToken(req.session)
   }))

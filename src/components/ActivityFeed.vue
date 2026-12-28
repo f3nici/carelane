@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import { useActivityFormat } from '../composables/useActivityFormat.js'
+import { formatDateTime } from '../utils/time.js'
 
 const api = useApi()
 const items = ref([])
@@ -25,7 +26,7 @@ onMounted(async () => {
         <div class="flex items-baseline gap-2">
           <span class="font-medium shrink-0" :class="actionColors[item.action] || 'text-mid'">{{ item.action.replace('_', ' ') }}</span>
           <span class="text-fg">{{ item.entity_type }}<template v-if="item.entity_id"> #{{ item.entity_id }}</template></span>
-          <span class="text-xs text-mid ml-auto shrink-0">{{ new Date(item.created_at).toLocaleString() }}</span>
+          <span class="text-xs text-mid ml-auto shrink-0">{{ formatDateTime(item.created_at) }}</span>
         </div>
         <div v-if="changesOf(item.parsed).length" class="mt-1 space-y-0.5">
           <p v-for="c in changesOf(item.parsed)" :key="c.field" class="text-xs text-mid">

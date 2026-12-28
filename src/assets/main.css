@@ -369,6 +369,26 @@
   .prose-cl :where(ol) { @apply list-decimal pl-5 space-y-1 mb-2; }
   .prose-cl :where(a) { @apply text-primary underline; }
   .prose-cl :where(strong) { @apply font-semibold; }
+
+  /* ------------------------------------------------------------ user text */
+
+  /* A long word or link someone typed wraps instead of widening the page.
+     Tables keep break-word so their columns do not collapse. */
+  .card, .sheet, .prose-cl, .user-text, textarea { overflow-wrap: anywhere; }
+  table { overflow-wrap: break-word; }
+  /* Arabic, Hebrew and other right-to-left text in a field runs in its own
+     direction (with dir="auto" on the field). */
+  .input, textarea, .user-text { unicode-bidi: plaintext; }
+
+  /* ------------------------------------------------------------ saving */
+
+  /* While a save runs, the page shows it and the main buttons wait, so a
+     second click cannot save twice (see composables/inflight.js). */
+  html[data-saving] { cursor: progress; }
+  html[data-saving] :is(button[type='submit'], .btn-primary, .btn-accent, .btn-danger) {
+    pointer-events: none;
+    opacity: 0.6;
+  }
 }
 
 @keyframes cl-fade-in { from { opacity: 0; } }

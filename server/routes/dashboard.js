@@ -6,6 +6,7 @@ import { agreementDueDate } from '../services/agreementService.js'
 import { listExpiringDocuments, countExpiringDocuments } from '../services/clientDocumentService.js'
 import { countOpenIncidents, countUnreportedReportable, listOpenIncidents } from '../services/incidentService.js'
 import { ok } from '../utils/pagination.js'
+import { today as todayIn } from '../services/settingsService.js'
 
 const router = Router()
 
@@ -35,8 +36,8 @@ const scopedIds = req => (req.isAdmin ? undefined : req.assignedClientIds)
  *   get: { tags: [Dashboard], summary: Headline counts for the dashboard (scoped to the caller's access) }
  */
 router.get('/stats', (req, res) => {
-  const today = new Date().toISOString().slice(0, 10)
-  const soon = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const today = todayIn()
+  const soon = todayIn(90)
   const cs = scope(req)
   const idScope = scope(req, 'id')
   const count = (sql, params = []) => sqlite.prepare(sql).get(...params).c
@@ -93,8 +94,8 @@ router.get('/document-expiries', (req, res) => {
  */
 router.get('/agreement-expiries', (req, res) => {
   if (!req.isAdmin) return res.json(ok([]))
-  const today = new Date().toISOString().slice(0, 10)
-  const soon = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  const today = todayIn()
+  const soon = todayIn(90)
   const cs = scope(req, 'a.client_id')
   const rows = sqlite.prepare(`SELECT a.id, a.title, a.end_date, a.review_date, a.client_id,
       c.preferred_name AS client_preferred_name, c.first_name AS client_first_name, c.last_name AS client_last_name

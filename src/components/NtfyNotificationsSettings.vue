@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import { useAuthStore } from '../stores/auth.js'
+import { formatDateTime } from '../utils/time.js'
 
 const api = useApi()
 const toast = useToastStore()
@@ -95,12 +96,12 @@ async function clearError () {
         <div class="text-xs text-mid">Incidents to follow up<span v-if="s.pending.incidents_overdue" class="text-warning"> ({{ s.pending.incidents_overdue }} overdue)</span></div>
       </div>
       <div><div class="text-lg font-semibold">{{ s.pending.unbilled }}</div><div class="text-xs text-mid">Unbilled shifts aging</div></div>
-      <div><div class="text-xs text-mid">Last sent</div><div class="text-xs">{{ s.last_sent_at ? new Date(s.last_sent_at).toLocaleString() : 'never' }}</div></div>
+      <div><div class="text-xs text-mid">Last sent</div><div class="text-xs">{{ s.last_sent_at ? formatDateTime(s.last_sent_at) : 'never' }}</div></div>
     </div>
 
     <div v-if="s.last_error" class="flex items-start justify-between gap-2 rounded-lg bg-danger/10 p-3">
       <p class="text-sm text-danger">
-        Last error{{ s.last_error.at ? ' (' + new Date(s.last_error.at).toLocaleString() + ')' : '' }}:
+        Last error{{ s.last_error.at ? ' (' + formatDateTime(s.last_error.at) + ')' : '' }}:
         {{ s.last_error.error || 'unknown' }}
       </p>
       <button class="btn-ghost text-xs shrink-0" :disabled="busy" @click="clearError">Clear</button>
@@ -109,8 +110,8 @@ async function clearError () {
     <label class="flex items-center gap-2 text-sm"><input v-model="s.enabled" type="checkbox" class="accent-accent" /> Enable push notifications</label>
 
     <div class="grid sm:grid-cols-2 gap-4">
-      <div><label class="label">ntfy server URL</label><input v-model="s.server_url" class="input" placeholder="https://ntfy.sh" /></div>
-      <div><label class="label">Topic</label><input v-model="s.topic" class="input font-mono" placeholder="carelane-a1b2c3" /></div>
+      <div><label class="label">ntfy server URL</label><input dir="auto" v-model="s.server_url" class="input" placeholder="https://ntfy.sh" /></div>
+      <div><label class="label">Topic</label><input dir="auto" v-model="s.topic" class="input font-mono" placeholder="carelane-a1b2c3" /></div>
       <div>
         <label class="label">Priority</label>
         <select v-model="s.priority" class="input">

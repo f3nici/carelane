@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import axios from 'axios'
 import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser'
 import { applyTheme } from '../composables/useTheme.js'
+import { setAppTimeZone } from '../utils/time.js'
 
 // Remembers that a session was established so the PWA can keep working offline
 // (where /auth/me is unreachable). Only the worker's own display name/role is
@@ -19,6 +20,8 @@ function rememberSession (user) {
 /** Follow the signed-in user's Auto / Light / Dark choice, when the server sent one. */
 function followTheme (user) {
   if (user?.theme) applyTheme(user.theme)
+  // Dates and times follow the app's zone, not the browser's.
+  if (user?.time_zone) setAppTimeZone(user.time_zone)
 }
 
 /** Forget the persisted session marker. */

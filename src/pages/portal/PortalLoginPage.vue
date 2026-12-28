@@ -71,7 +71,7 @@ async function submit () {
       <form class="space-y-4" @submit.prevent="submit">
         <div>
           <label class="label" for="portal-username">Username</label>
-          <input id="portal-username" v-model="username" class="input" autocomplete="username" required />
+          <input dir="auto" id="portal-username" v-model="username" class="input" autocomplete="username" required />
         </div>
         <div>
           <label class="label" for="portal-password">Password</label>

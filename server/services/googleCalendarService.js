@@ -101,7 +101,7 @@ export function status () {
     enabled: !!getSetting('google_calendar_enabled', 0),
     account_email: getSetting('google_account_email', null),
     calendar_id: getSetting('google_calendar_id', 'primary'),
-    timezone: getSetting('google_calendar_timezone', 'Australia/Perth'),
+    timezone: getSetting('google_calendar_timezone', config.timeZone),
     daily_sync_time: DAILY_SYNC_TIME,
     last_daily_sync_date: getSetting(DAILY_SYNC_KEY, null),
     last_synced_at: getSetting('google_last_synced_at', null),
@@ -239,7 +239,7 @@ async function getAccessToken () {
  * timed event; a date-only shift becomes an all-day event.
  */
 function toEventBody (shift, label) {
-  const tz = getSetting('google_calendar_timezone', 'Australia/Perth')
+  const tz = getSetting('google_calendar_timezone', config.timeZone)
   const event = {
     summary: shift.title || `CareLane: ${label}`,
     location: shift.location || undefined,
@@ -422,7 +422,7 @@ function addDays (date, days) {
 export async function maybeRunDailySync (now = new Date()) {
   try {
     if (!syncEnabled()) return null
-    const zone = getSetting('google_calendar_timezone', 'Australia/Perth')
+    const zone = getSetting('google_calendar_timezone', config.timeZone)
     if (!isValidTimeZone(zone)) {
       const message = `Daily sync skipped: "${zone}" is not a valid timezone — fix it in Settings`
       if (currentSyncError()?.error !== message) recordSyncError(message)

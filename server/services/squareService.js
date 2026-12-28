@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import { sqlite } from '../db/connection.js'
 import config from '../config.js'
-import { getSetting, updateSettings } from './settingsService.js'
+import { getSetting, updateSettings, today } from './settingsService.js'
 import { getClient } from './clientService.js'
 import { logActivity } from './activityService.js'
 import { ApiError } from '../middleware/errorHandler.js'
@@ -343,7 +343,7 @@ export async function createDraftInvoiceFromShift (shiftNoteId, userId) {
 
     // Payment term comes from the participant (defaulting to 45 days).
     const dueDays = client.invoice_due_days ?? 45
-    const dueDate = new Date(Date.now() + dueDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const dueDate = today(dueDays)
 
     // 3. Create the invoice as a DRAFT (no publish call → nothing is sent).
     const invRes = await squareFetch('/v2/invoices', {

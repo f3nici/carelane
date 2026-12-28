@@ -12,6 +12,7 @@ import AiDraftPanel from '../components/AiDraftPanel.vue'
 import PhotoUploader from '../components/PhotoUploader.vue'
 import PhotoGallery from '../components/PhotoGallery.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { newIdempotencyKey } from '../composables/inflight.js'
 
 const api = useApi()
 const route = useRoute()
@@ -78,18 +79,21 @@ async function save (payload) {
   try {
     let res
     if (id.value) {
-      res = await api.put(`/shifts/${id.value}`, payload)
+      res = await api.put(`/shifts/${id.value}`, payload, { version: shift.value.updated_at })
     } else {
       // New note. Editing the schedule-linked endpoint keeps the two in step.
       const endpoint = fromSchedule.value ? `/schedule/${fromSchedule.value}/note` : '/shifts'
       // Offline field capture: park new notes in IndexedDB and sync on reconnect.
-      if (offline.supported && !offline.online) return queueOffline(endpoint, payload)
+      // One key per note: if the connection drops after the server saved it,
+      // the offline queue sends the same key and the server keeps one copy.
+      const key = newIdempotencyKey()
+      if (offline.supported && !offline.online) return queueOffline(endpoint, payload, key)
       try {
-        const created = await api.post(endpoint, payload)
+        const created = await api.post(endpoint, payload, { headers: { 'Idempotency-Key': key } })
         res = { data: fromSchedule.value ? created.data.note : created.data }
       } catch (err) {
         // Lost connectivity mid-save → fall back to the offline queue.
-        if (!err.response && offline.supported) return queueOffline(endpoint, payload)
+        if (!err.response && offline.supported) return queueOffline(endpoint, payload, key)
         throw err
       }
     }
@@ -105,10 +109,10 @@ async function save (payload) {
 }
 
 /** Park a new note in the offline queue and return to the notes list. */
-async function queueOffline (endpoint, payload) {
+async function queueOffline (endpoint, payload, idempotencyKey) {
   // A draft finalisation makes no sense offline — it is stored as a draft.
   const draft = { ...payload, finalised: 0 }
-  await offline.enqueue({ endpoint, payload: draft, shiftDate: payload.shift_date })
+  await offline.enqueue({ endpoint, payload: draft, shiftDate: payload.shift_date, idempotencyKey })
   busy.value = false
   toast.push('Saved offline — it will sync automatically when you reconnect', 'success')
   router.push(isOnline() ? '/shifts' : { name: 'offline' })
@@ -118,7 +122,7 @@ async function reopen () {
   if (!id.value) return
   busy.value = true
   try {
-    const res = await api.put(`/shifts/${id.value}`, { finalised: 0 })
+    const res = await api.put(`/shifts/${id.value}`, { finalised: 0 }, { version: shift.value.updated_at })
     shift.value = res.data
     toast.push('Shift note reopened — edit and finalise again', 'success')
   } catch { /* toast via interceptor */ } finally {
@@ -216,7 +220,7 @@ async function draft () {
   const bullets = editor.value?.form?.support_provided
   drafting.value = true
   try {
-    await api.put(`/shifts/${id.value}`, { support_provided: bullets || null, participant_response: editor.value?.form?.participant_response || null })
+    await api.put(`/shifts/${id.value}`, { support_provided: bullets || null, participant_response: editor.value?.form?.participant_response || null }, { version: shift.value.updated_at })
     const res = await api.post(`/shifts/${id.value}/draft`, {})
     shift.value = res.data
     toast.push('Draft generated — review and edit before finalising', 'success')

@@ -13,6 +13,7 @@ import { renderPdf, pdfPath, safeFilename } from '../utils/pdfRenderer.js'
 import { logActivity, diffChanges } from '../services/activityService.js'
 import { parsePagination, paginationMeta, ok } from '../utils/pagination.js'
 import { ApiError } from '../middleware/errorHandler.js'
+import { assertFresh } from '../middleware/staleEdit.js'
 
 const router = Router()
 const aiLimiter = rateLimit({ name: 'ai-agreement', max: 20, windowMs: 60 * 1000 })
@@ -54,6 +55,7 @@ router.get('/:id', (req, res) => {
 
 router.put('/:id', validatePartial(agreementSchema), (req, res) => {
   const before = agreementService.getAgreement(Number(req.params.id))
+  assertFresh(req, before.updated_at)
   const agreement = agreementService.updateAgreement(Number(req.params.id), req.body)
   logActivity('agreement', agreement.id, req.session.userId, 'updated', { changes: diffChanges(before, agreement, Object.keys(req.body)) })
   res.json(ok(agreement))

@@ -4,6 +4,7 @@ import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import StatusBadge from './StatusBadge.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import { today } from '../utils/time.js'
 
 const props = defineProps({
   clientId: { type: [String, Number], required: true },
@@ -17,6 +18,8 @@ const toast = useToastStore()
 
 const records = ref([])
 const showNew = ref(false)
+// True while a save runs, so the Save button cannot send it twice.
+const saving = ref(false)
 const editingId = ref(null)
 const pendingDelete = ref(null)
 
@@ -24,7 +27,7 @@ const ROUTES = ['oral', 'topical', 'inhaled', 'injection', 'sublingual', 'other'
 const STATUSES = ['administered', 'refused', 'missed', 'withheld', 'self_administered']
 
 const blank = () => ({
-  medication_name: '', dose: '', route: 'oral', administered_date: new Date().toISOString().slice(0, 10),
+  medication_name: '', dose: '', route: 'oral', administered_date: today(),
   administered_time: '', prn: 0, status: 'administered', reason: '', notes: '', witnessed_by: ''
 })
 const form = reactive(blank())
@@ -69,6 +72,7 @@ function payload () {
 
 async function save () {
   if (!form.medication_name.trim()) return
+  saving.value = true
   try {
     if (editingId.value) await api.put(`/clients/${props.clientId}/medications/${editingId.value}`, payload())
     else await api.post(`/clients/${props.clientId}/medications`, payload())
@@ -76,7 +80,9 @@ async function save () {
     showNew.value = false
     editingId.value = null
     await load()
-  } catch { /* toast via interceptor */ }
+  } catch { /* toast via interceptor */ } finally {
+    saving.value = false
+  }
 }
 
 function confirmDelete (r) { pendingDelete.value = r }
@@ -104,8 +110,8 @@ async function doDelete () {
     <form v-if="showNew" class="rounded-lg border border-fg/10 p-4 mb-4 space-y-3" @submit.prevent="save">
       <p class="text-sm font-medium">{{ editingId ? 'Edit record' : 'New administration' }}</p>
       <div class="grid sm:grid-cols-2 gap-3">
-        <div><label class="label">Medication *</label><input v-model="form.medication_name" class="input" placeholder="e.g. Paracetamol" required /></div>
-        <div><label class="label">Dose</label><input v-model="form.dose" class="input" placeholder="e.g. 500mg" /></div>
+        <div><label class="label">Medication *</label><input dir="auto" v-model="form.medication_name" class="input" placeholder="e.g. Paracetamol" required /></div>
+        <div><label class="label">Dose</label><input dir="auto" v-model="form.dose" class="input" placeholder="e.g. 500mg" /></div>
       </div>
       <div class="grid sm:grid-cols-3 gap-3">
         <div><label class="label">Date *</label><input v-model="form.administered_date" type="date" class="input" required /></div>
@@ -120,15 +126,15 @@ async function doDelete () {
           <label class="label">Outcome</label>
           <select v-model="form.status" class="input"><option v-for="s in STATUSES" :key="s" :value="s">{{ s.replace('_', ' ') }}</option></select>
         </div>
-        <div><label class="label">Witnessed by</label><input v-model="form.witnessed_by" class="input" /></div>
+        <div><label class="label">Witnessed by</label><input dir="auto" v-model="form.witnessed_by" class="input" /></div>
       </div>
       <label class="flex items-center gap-2 text-sm">
         <input v-model="form.prn" type="checkbox" :true-value="1" :false-value="0" class="rounded" /> PRN (as required)
       </label>
-      <div><label class="label">Reason (for PRN / refusal)</label><input v-model="form.reason" class="input" /></div>
-      <div><label class="label">Notes</label><textarea v-model="form.notes" class="input" rows="2" /></div>
+      <div><label class="label">Reason (for PRN / refusal)</label><input dir="auto" v-model="form.reason" class="input" /></div>
+      <div><label class="label">Notes</label><textarea dir="auto" v-model="form.notes" class="input" rows="2" /></div>
       <div class="flex gap-2">
-        <button class="btn-primary" type="submit">Save</button>
+        <button class="btn-primary" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
         <button class="btn-ghost" type="button" @click="showNew = false">Cancel</button>
       </div>
     </form>

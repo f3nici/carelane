@@ -23,6 +23,7 @@ import { sniffFileType, sanitizeDownloadName } from '../utils/fileType.js'
 import { parsePagination, paginationMeta, ok } from '../utils/pagination.js'
 import { ApiError } from '../middleware/errorHandler.js'
 import config from '../config.js'
+import { assertFresh } from '../middleware/staleEdit.js'
 
 const router = Router()
 
@@ -104,6 +105,7 @@ router.get('/:id', (req, res) => {
 
 router.put('/:id', validatePartial(clientSchema), (req, res) => {
   const before = clientService.getClient(Number(req.params.id))
+  assertFresh(req, before.updated_at)
   const client = clientService.updateClient(Number(req.params.id), req.body)
   logActivity('client', client.id, req.session.userId, 'updated', { changes: diffChanges(before, client, Object.keys(req.body)) })
   res.json(ok(client))

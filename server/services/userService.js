@@ -53,12 +53,21 @@ export function listUsers () {
  * @returns {object} the new user (public shape)
  */
 export function createUser (data) {
-  const existing = sqlite.prepare('SELECT id FROM users WHERE username = ?').get(data.username)
+  // "Sam" and "sam" are the same login. The unique index (COLLATE NOCASE) is
+  // the real guard; this check gives the plain message first.
+  const existing = sqlite.prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE').get(data.username)
   if (existing) throw new ApiError(409, 'USERNAME_TAKEN', 'That username is already in use')
   const ts = now()
   const hash = hashPassword(data.password)
-  const id = sqlite.prepare(`INSERT INTO users (username, password_hash, display_name, role, active, created_at, updated_at)
-    VALUES (?, ?, ?, ?, 1, ?, ?)`).run(data.username, hash, data.display_name, data.role, ts, ts).lastInsertRowid
+  let id
+  try {
+    id = sqlite.prepare(`INSERT INTO users (username, password_hash, display_name, role, active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 1, ?, ?)`).run(data.username, hash, data.display_name, data.role, ts, ts).lastInsertRowid
+  } catch (err) {
+    // Two requests at once (double click, two tabs): the index refuses the second.
+    if (String(err.code).startsWith('SQLITE_CONSTRAINT')) throw new ApiError(409, 'USERNAME_TAKEN', 'That username is already in use')
+    throw err
+  }
   return getUser(id)
 }
 

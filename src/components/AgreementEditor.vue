@@ -25,7 +25,7 @@ const placeholder = computed(() => aiActive.value ? 'Markdown body — generate 
         <button type="button" class="btn-ghost text-xs" :class="preview ? 'is-selected' : ''" @click="preview = true">Preview</button>
       </div>
     </div>
-    <textarea
+    <textarea dir="auto"
       v-if="!preview"
       :value="modelValue"
       class="input font-mono text-xs"

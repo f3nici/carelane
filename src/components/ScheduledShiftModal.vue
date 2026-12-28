@@ -4,6 +4,7 @@ import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import BillingCodePicker from './BillingCodePicker.vue'
 import StatusBadge from './StatusBadge.vue'
+import { formatTime, today } from '../utils/time.js'
 
 const props = defineProps({
   shift: { type: Object, default: null }, // existing scheduled shift, or null for new
@@ -50,7 +51,7 @@ const workerOptions = computed(() => {
 const locked = computed(() => !props.canManage || (isExisting.value && (status.value === 'completed' || status.value === 'cancelled')))
 
 const form = reactive({
-  client_id: null, worker_id: null, title: '', scheduled_date: props.defaultDate || new Date().toISOString().slice(0, 10),
+  client_id: null, worker_id: null, title: '', scheduled_date: props.defaultDate || today(),
   start_time: '', end_time: '', billing_code_id: null, location: '', plan_notes: ''
 })
 const recur = reactive({ frequency: 'weekly', interval: 1, weekdays: [], until_date: '' })
@@ -91,7 +92,7 @@ async function save () {
   busy.value = true
   try {
     if (isExisting.value) {
-      await api.put(`/schedule/${props.shift.id}`, payload())
+      await api.put(`/schedule/${props.shift.id}`, payload(), { version: props.shift.updated_at })
       toast.push('Scheduled shift updated', 'success')
     } else if (recurring.value) {
       await api.post('/schedule/recurrences', {
@@ -160,7 +161,7 @@ async function remove () {
         </template>
         <template v-else-if="status === 'in_progress'">
           <button class="btn-primary" :disabled="busy" @click="act('clock-out', 'Clocked out')">⏹ Clock out &amp; write note</button>
-          <span class="text-xs text-mid">In progress since {{ new Date(shift.clock_in_at).toLocaleTimeString() }}.</span>
+          <span class="text-xs text-mid">In progress since {{ formatTime(shift.clock_in_at) }}.</span>
         </template>
         <template v-else-if="status === 'completed'">
           <router-link v-if="shift.shift_note_id" :to="`/shifts/${shift.shift_note_id}`" class="btn-ghost">Open shift note</router-link>
@@ -193,9 +194,9 @@ async function remove () {
           </select>
           <p class="text-xs text-mid mt-1">Only the assigned worker (and admins) will see this shift on their roster.</p>
         </div>
-        <div class="sm:col-span-2"><label class="label">Title (optional)</label><input v-model="form.title" class="input" :disabled="locked" placeholder="e.g. Community access" /></div>
+        <div class="sm:col-span-2"><label class="label">Title (optional)</label><input dir="auto" v-model="form.title" class="input" :disabled="locked" placeholder="e.g. Community access" /></div>
         <div><label class="label">{{ recurring ? 'First date *' : 'Date *' }}</label><input v-model="form.scheduled_date" type="date" class="input" :disabled="locked" required /></div>
-        <div><label class="label">Location</label><input v-model="form.location" class="input" :disabled="locked" /></div>
+        <div><label class="label">Location</label><input dir="auto" v-model="form.location" class="input" :disabled="locked" /></div>
         <div><label class="label">Start</label><input v-model="form.start_time" type="time" class="input" :disabled="locked" /></div>
         <div><label class="label">End</label><input v-model="form.end_time" type="time" class="input" :disabled="locked" /></div>
         <div class="sm:col-span-2">
@@ -204,7 +205,7 @@ async function remove () {
         </div>
         <div class="sm:col-span-2">
           <label class="label">Plan notes (encrypted)</label>
-          <textarea v-model="form.plan_notes" class="input" rows="2" :disabled="locked" placeholder="What's planned for this shift" />
+          <textarea dir="auto" v-model="form.plan_notes" class="input" rows="2" :disabled="locked" placeholder="What's planned for this shift" />
         </div>
       </div>
 

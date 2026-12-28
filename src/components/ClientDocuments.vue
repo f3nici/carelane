@@ -144,7 +144,7 @@ function formatSize (bytes) {
       <li v-for="d in documents" :key="d.id" class="py-3">
         <div v-if="editingId === d.id" class="space-y-3">
           <div class="grid sm:grid-cols-2 gap-3">
-            <div><label class="label">Title</label><input v-model="edit.title" class="input" /></div>
+            <div><label class="label">Title</label><input dir="auto" v-model="edit.title" class="input" /></div>
             <div>
               <label class="label">Type</label>
               <select v-model="edit.doc_type" class="input">

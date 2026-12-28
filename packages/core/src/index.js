@@ -17,6 +17,8 @@
  *   `react-native-quick-crypto` in the app).
  * @property {string} encryptionSecret the shared PII/blind-index secret.
  * @property {() => number} [now] injectable clock (epoch ms); defaults to `Date.now`.
+ * @property {string} [timeZone] the host's configured IANA zone (`TZ`); the
+ *   operator's Settings value wins when set. Defaults to Australia/Perth.
  */
 
 export { createServices } from './createServices.js'
@@ -42,4 +44,5 @@ export { ApiError } from './errors.js'
 export { escapeLike, applyClientScope } from './utils/sql.js'
 export * from './validators.js'
 export * as schema from './schema.js'
+export { DEFAULT_TIME_ZONE, isValidTimeZone, localDateIn, addDaysToDate } from './utils/time.js'
 export { hashPassword, verifyPassword, needsRehash } from './utils/passwords.js'

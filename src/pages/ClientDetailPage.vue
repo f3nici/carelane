@@ -113,7 +113,7 @@ const tabs = computed(() => [
   <div v-if="client" class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-semibold">{{ client.preferred_name || `${client.first_name} ${client.last_name}` }}</h1>
+        <h1 class="text-2xl font-semibold" dir="auto">{{ client.preferred_name || `${client.first_name} ${client.last_name}` }}</h1>
         <p class="text-sm text-mid">{{ client.first_name }} {{ client.last_name }} · NDIS {{ client.ndis_number || '—' }}</p>
       </div>
       <div class="flex gap-2">

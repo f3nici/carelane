@@ -10,6 +10,7 @@ import RecurringSeriesModal from '../components/RecurringSeriesModal.vue'
 import RecurringSeriesPanel from '../components/RecurringSeriesPanel.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import CalendarFeedSettings from '../components/CalendarFeedSettings.vue'
+import { calendarDay, formatTime, today } from '../utils/time.js'
 
 const api = useApi()
 const router = useRouter()
@@ -51,7 +52,8 @@ async function onViewChange (e) {
   await loadEvents()
 }
 
-const fmt = d => new Date(d).toISOString().slice(0, 10)
+// vue-cal cells are local-midnight Dates: read their own calendar day.
+const fmt = d => calendarDay(d)
 
 async function loadEvents () {
   if (!range.value.from) return
@@ -83,7 +85,7 @@ function openNew (date) {
   // Only an admin rosters shifts; a worker can view and clock in/out only.
   if (!auth.isAdmin) return
   selectedShift.value = null
-  selectedDate.value = date ? fmt(date) : new Date().toISOString().slice(0, 10)
+  selectedDate.value = date ? fmt(date) : today()
   modalOpen.value = true
 }
 
@@ -129,8 +131,8 @@ function goWriteNote (scheduledId) {
     <!-- Currently clocked-in banner -->
     <div v-if="active" class="card border-accent/40 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p class="text-sm font-medium">⏱ On shift — {{ active.client_display_name }}</p>
-        <p class="text-xs text-mid">Clocked in at {{ new Date(active.clock_in_at).toLocaleTimeString() }}</p>
+        <p class="text-sm font-medium">⏱ On shift — <bdi>{{ active.client_display_name }}</bdi></p>
+        <p class="text-xs text-mid">Clocked in at {{ formatTime(active.clock_in_at) }}</p>
       </div>
       <button class="btn-primary" @click="openExisting(active)">Clock out &amp; write note</button>
     </div>

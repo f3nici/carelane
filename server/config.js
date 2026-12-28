@@ -6,6 +6,15 @@ const env = process.env
 
 const DEFAULT_MAX_UPLOAD = 10 * 1024 * 1024
 
+/** The configured IANA zone (`TZ`), or Australia/Perth when unset or unknown. */
+function configuredTimeZone (value) {
+  if (!value || value.startsWith(':')) return 'Australia/Perth'
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value }).format(0)
+    return value
+  } catch { return 'Australia/Perth' }
+}
+
 const config = {
   port: parseInt(env.PORT || '3778', 10),
   nodeEnv: env.NODE_ENV || 'development',
@@ -20,6 +29,9 @@ const config = {
   claudeModelQuality: 'claude-sonnet-4-6',
   defaultUsername: env.DEFAULT_USERNAME || 'admin',
   defaultPassword: env.DEFAULT_PASSWORD || 'changeme',
+  // The app's time zone for calendar days and shown times (STANDARDS.md 10).
+  // The operator can override it in Settings; this is the default.
+  timeZone: configuredTimeZone(env.TZ),
   dbPath: env.DB_PATH || './data/carelane.db',
   uploadPath: env.UPLOAD_PATH || './uploads',
   maxUploadSize: parseInt(env.MAX_UPLOAD_SIZE || String(DEFAULT_MAX_UPLOAD), 10),

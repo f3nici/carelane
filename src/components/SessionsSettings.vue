@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import { useAuthStore } from '../stores/auth.js'
+import { formatDateTime } from '../utils/time.js'
 
 const api = useApi()
 const toast = useToastStore()
@@ -65,7 +66,7 @@ function deviceLabel (ua) {
 }
 
 function formatDate (iso) {
-  return iso ? new Date(iso).toLocaleString() : '—'
+  return iso ? formatDateTime(iso) : '—'
 }
 </script>
 

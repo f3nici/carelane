@@ -23,7 +23,7 @@ onMounted(async () => {
 async function save (payload) {
   busy.value = true
   try {
-    const res = id ? await api.put(`/clients/${id}`, payload) : await api.post('/clients', payload)
+    const res = id ? await api.put(`/clients/${id}`, payload, { version: client.value.updated_at }) : await api.post('/clients', payload)
     toast.push('Client saved', 'success')
     router.push(`/clients/${res.data.id}`)
   } catch { /* toast shown by interceptor */ } finally {

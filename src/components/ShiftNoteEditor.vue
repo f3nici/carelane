@@ -2,6 +2,7 @@
 import { reactive, computed, watch, onMounted } from 'vue'
 import BillingCodePicker from './BillingCodePicker.vue'
 import { useIntegrations } from '../composables/useIntegrations.js'
+import { today } from '../utils/time.js'
 
 const { aiActive, ensureLoaded } = useIntegrations()
 onMounted(ensureLoaded)
@@ -25,7 +26,7 @@ const emit = defineEmits(['submit', 'reopen'])
 const inputDisabled = computed(() => props.locked || props.readonly)
 
 const form = reactive({
-  client_id: null, shift_date: new Date().toISOString().slice(0, 10), start_time: '', end_time: '',
+  client_id: null, shift_date: today(), start_time: '', end_time: '',
   billing_code_id: null, location: '', support_provided: '', body: '',
   participant_response: '', incident_flag: 0, incident_details: '', follow_up_required: 0,
   billed: 0, finalised: 0
@@ -79,10 +80,10 @@ defineExpose({ form })
           </select>
         </div>
         <div><label class="label">Date *</label><input v-model="form.shift_date" type="date" class="input" :disabled="inputDisabled" required /></div>
-        <div><label class="label">Location</label><input v-model="form.location" class="input" :disabled="inputDisabled" /></div>
+        <div><label class="label">Location</label><input dir="auto" v-model="form.location" class="input" :disabled="inputDisabled" /></div>
         <div><label class="label">Start</label><input v-model="form.start_time" type="time" class="input" :disabled="inputDisabled" /></div>
         <div><label class="label">End</label><input v-model="form.end_time" type="time" class="input" :disabled="inputDisabled" /></div>
-        <div><label class="label">Duration (hours)</label><input :value="durationHours ?? '—'" type="text" class="input opacity-70 cursor-not-allowed" readonly title="Calculated automatically from the start and end times" /></div>
+        <div><label class="label">Duration (hours)</label><input dir="auto" :value="durationHours ?? '—'" type="text" class="input opacity-70 cursor-not-allowed" readonly title="Calculated automatically from the start and end times" /></div>
         <div class="lg:col-span-3">
           <label class="label">Support item delivered</label>
           <BillingCodePicker v-model="form.billing_code_id" :client-id="form.client_id" :disabled="inputDisabled" />
@@ -95,15 +96,15 @@ defineExpose({ form })
       <div class="space-y-4">
         <div>
           <label class="label">Support provided (bullets{{ aiActive ? ' — used for the AI draft' : '' }})</label>
-          <textarea v-model="form.support_provided" class="input font-mono text-xs" rows="5" :disabled="inputDisabled" placeholder="- helped prepare lunch&#10;- practised bus route to TAFE&#10;- worked on budgeting goal" />
+          <textarea dir="auto" v-model="form.support_provided" class="input font-mono text-xs" rows="5" :disabled="inputDisabled" placeholder="- helped prepare lunch&#10;- practised bus route to TAFE&#10;- worked on budgeting goal" />
         </div>
         <div>
           <label class="label">Participant response</label>
-          <textarea v-model="form.participant_response" class="input" rows="2" :disabled="inputDisabled" />
+          <textarea dir="auto" v-model="form.participant_response" class="input" rows="2" :disabled="inputDisabled" />
         </div>
         <div>
           <label class="label">Progress note{{ aiActive ? ' (final wording — edit the AI draft here)' : '' }}</label>
-          <textarea v-model="form.body" class="input" rows="8" :disabled="inputDisabled" />
+          <textarea dir="auto" v-model="form.body" class="input" rows="8" :disabled="inputDisabled" />
         </div>
       </div>
     </div>
@@ -116,7 +117,7 @@ defineExpose({ form })
       </div>
       <div v-if="form.incident_flag" class="mt-4">
         <label class="label">Incident details (retained permanently)</label>
-        <textarea v-model="form.incident_details" class="input" rows="3" :disabled="inputDisabled" />
+        <textarea dir="auto" v-model="form.incident_details" class="input" rows="3" :disabled="inputDisabled" />
       </div>
     </div>
 

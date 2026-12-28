@@ -76,7 +76,7 @@ async function copyUrl () {
 
     <template v-else>
       <div class="flex flex-wrap items-center gap-2">
-        <input
+        <input dir="auto"
           :value="open ? status.url : '••••••••••••••••••••••••••••••••'"
           readonly
           class="input font-mono text-xs flex-1 min-w-0"

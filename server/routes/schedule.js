@@ -13,6 +13,7 @@ import { updateSettings } from '../services/settingsService.js'
 import { logActivity, diffChanges } from '../services/activityService.js'
 import { ok } from '../utils/pagination.js'
 import { ApiError } from '../middleware/errorHandler.js'
+import { assertFresh } from '../middleware/staleEdit.js'
 
 const router = Router()
 const id = req => Number(req.params.id)
@@ -117,6 +118,7 @@ router.get('/recurrences/:id', (req, res) => {
 // is regenerated from the new rule, while worked/cancelled ones stay as history.
 router.put('/recurrences/:id', validatePartial(recurrenceSchema), (req, res) => {
   const before = recurrenceService.getRecurrence(id(req))
+  assertFresh(req, before.updated_at)
   const rec = recurrenceService.updateRecurrence(id(req), req.body, req.session.userId)
   ensureRosterAccess(rec.worker_id, rec.client_id, req.session.userId)
   logActivity('shift_recurrence', rec.id, req.session.userId, 'updated', {
@@ -264,6 +266,7 @@ router.get('/:id', (req, res) => {
 
 router.put('/:id', requireAdmin, validatePartial(scheduledShiftSchema), (req, res) => {
   const before = scheduleService.getScheduled(id(req))
+  assertFresh(req, before.updated_at)
   const shift = scheduleService.updateScheduled(id(req), req.body, req.session.userId)
   ensureRosterAccess(shift.worker_id, shift.client_id, req.session.userId)
   logActivity('scheduled_shift', shift.id, req.session.userId, 'updated', {

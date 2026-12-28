@@ -38,7 +38,7 @@ async function upload (event) {
 <template>
   <div class="flex flex-wrap items-center gap-2">
     <template v-if="!auth.isDemo">
-      <input v-model="caption" class="input max-w-xs" placeholder="Caption (optional)" />
+      <input dir="auto" v-model="caption" class="input max-w-xs" placeholder="Caption (optional)" />
       <label class="btn-ghost cursor-pointer">
         <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,video/3gpp" class="hidden" @change="upload" />
         {{ busy ? 'Uploading…' : '+ Add photo / video' }}

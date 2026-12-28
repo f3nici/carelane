@@ -29,8 +29,51 @@ still works, and Auto release then leaves it alone.
 
 ## Unreleased
 
+## 1.4.1
+
+Checked against the edge cases in STANDARDS.md section 10.
+
+### Security
+
+- Resetting a password with `npm run reset-password` now signs that login out
+  everywhere, so a lost or stolen device does not stay signed in.
+- Every text field has a length cap on the server, and a password is capped at
+  1,000 characters before it reaches the hasher, so one request cannot fill the
+  disk or tie up the server.
+- Usernames are unique in any case ("Sam" and "sam" are one login), enforced by
+  a database index, so a second account cannot be made under the same name.
+
+### Fixed
+
+- Shift dates, "today" and times shown in the app follow the app's time zone
+  (`TZ`, default Australia/Perth, or the zone in Settings) instead of UTC or
+  the browser's clock. Before, a note started before 8 am in Perth defaulted to
+  yesterday, and clicking a day on the roster could pick the day before.
+- The dashboard, upcoming shifts, document expiry, goals, repeating shifts,
+  the calendar feed and Square due dates all count days in that zone.
+- The nightly backup runs at `BACKUP_TIME` in that zone, not the container's.
+- An edit saved from a stale page (a shift, roster entry, series, participant,
+  agreement, report, incident or template changed on another device since it
+  was opened) is refused with "This changed on another device, reload to see
+  it" instead of silently undoing the other change.
+- A double click or a held Enter key saves once: identical saves still running
+  are joined, and the main buttons wait while a save runs.
+- A shift note saved offline, or retried after a dropped connection, is stored
+  once: each note carries a save key the server remembers for a day.
+- Text is trimmed before it is checked, so a name of only spaces is refused and
+  a blank optional note is stored as empty. Spaces inside a password are kept,
+  and a password of only spaces is refused.
+- Form errors read in plain words ("First name can't be empty") instead of
+  "Request validation failed".
+- Long words in names and notes wrap instead of widening the page, and
+  right-to-left text (Arabic, Hebrew) in fields and names shows in the right
+  order.
+
+### Other
+
 - README: screenshots of the current look (light and dark, desktop and phone,
   and the sign-in page), and the sign-in and look under Features.
+- `TZ` added to `.env.example`, `docker-compose.yml` and the README.
 
 ## 1.4.0
 

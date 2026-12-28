@@ -10,6 +10,9 @@
  * Implemented directly on the native IndexedDB API — no extra dependency — to
  * match the deliberately minimal service worker (which still caches nothing).
  */
+
+import { newIdempotencyKey } from './inflight.js'
+
 const DB_NAME = 'carelane-offline'
 const STORE = 'shiftDrafts'
 const VERSION = 1
@@ -54,7 +57,9 @@ export function offlineSupported () {
  * @returns {Promise<number>} the stored draft id
  */
 export function queueDraft (draft) {
-  const record = { ...draft, savedAt: new Date().toISOString() }
+  // Every queued note carries one idempotency key, so a sync that the server
+  // saved but whose reply was lost is not saved again on the next try.
+  const record = { ...draft, idempotencyKey: draft.idempotencyKey || newIdempotencyKey(), savedAt: new Date().toISOString() }
   return tx('readwrite', store => new Promise((resolve, reject) => {
     const req = store.add(record)
     req.onsuccess = () => resolve(req.result)
@@ -107,7 +112,8 @@ export async function syncDrafts (api) {
   let synced = 0
   for (const draft of drafts) {
     try {
-      await api.post(draft.endpoint, draft.payload)
+      const key = draft.idempotencyKey || `offline-${draft.id}-${draft.savedAt}`
+      await api.post(draft.endpoint, draft.payload, { headers: { 'Idempotency-Key': key } })
       await deleteDraft(draft.id)
       synced++
     } catch (err) {

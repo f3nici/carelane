@@ -12,7 +12,6 @@ export function createScheduleService (ctx, services) {
   const { encrypt, decryptFields } = services.crypto
   const { clientDisplayName } = services.client
   const { createShift } = services.shift
-  const { getSetting } = services.settings
   const googleCalendar = {
     syncScheduledShift: (...a) => ctx.googleCalendar?.syncScheduledShift?.(...a),
     removeScheduledShift: (...a) => ctx.googleCalendar?.removeScheduledShift?.(...a)
@@ -39,7 +38,7 @@ export function createScheduleService (ctx, services) {
    */
   const hhmm = iso => {
     if (!iso) return null
-    const tz = getSetting('google_calendar_timezone', 'Australia/Perth')
+    const tz = services.settings.timeZone()
     return new Intl.DateTimeFormat('en-GB', {
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: tz
     }).format(new Date(iso))
@@ -306,8 +305,8 @@ export function createScheduleService (ctx, services) {
    * @param {number} [workerId]
    */
   function upcomingScheduled (days = 14, workerId = null) {
-    const today = new Date(ctx.now()).toISOString().slice(0, 10)
-    const to = new Date(Date.now() + days * 86400000).toISOString().slice(0, 10)
+    const today = services.settings.today()
+    const to = services.settings.today(days)
     return listScheduled({ from: today, to, worker_id: workerId || undefined }).filter(s => s.status === 'scheduled' || s.status === 'in_progress')
   }
 

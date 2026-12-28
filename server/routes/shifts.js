@@ -16,6 +16,7 @@ import { logActivity, diffChanges } from '../services/activityService.js'
 import { parsePagination, paginationMeta, ok } from '../utils/pagination.js'
 import { ApiError } from '../middleware/errorHandler.js'
 import config from '../config.js'
+import { assertFresh } from '../middleware/staleEdit.js'
 
 const router = Router()
 
@@ -96,6 +97,7 @@ router.put('/:id', canEditNote, validatePartial(shiftSchema), (req, res) => {
   // draft note but must not mark it billed. Strip the flag from a worker's update.
   if (!req.isAdmin) delete req.body.billed
   const before = shiftService.getShift(Number(req.params.id))
+  assertFresh(req, before.updated_at)
   const shift = shiftService.updateShift(Number(req.params.id), req.body)
   let action = 'updated'
   if (!before.finalised && shift.finalised) action = 'finalised'

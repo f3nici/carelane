@@ -65,7 +65,7 @@ async function save (status) {
   if (!setup.value.client_id) { toast.push('Choose a participant first', 'warning'); return }
   busy.value = true
   try {
-    const res = id.value ? await api.put(`/reports/${id.value}`, payload(status)) : await api.post('/reports', payload(status))
+    const res = id.value ? await api.put(`/reports/${id.value}`, payload(status), { version: report.value.updated_at }) : await api.post('/reports', payload(status))
     report.value = res.data
     toast.push(status === 'final' ? 'Report finalised' : 'Report saved', 'success')
     if (!id.value) router.replace(`/reports/${res.data.id}`)
@@ -77,7 +77,7 @@ async function save (status) {
 async function draft () {
   drafting.value = true
   try {
-    await api.put(`/reports/${id.value}`, payload())
+    await api.put(`/reports/${id.value}`, payload(), { version: report.value.updated_at })
     const res = await api.post(`/reports/${id.value}/draft`, templateId.value ? { template_id: Number(templateId.value) } : {})
     report.value = res.data
     body.value = res.data.body_markdown || ''

@@ -82,7 +82,7 @@ const fields = [
     <div class="grid sm:grid-cols-2 gap-4">
       <div v-for="f in fields" :key="f.key" :class="f.type === 'textarea' ? 'sm:col-span-2' : ''">
         <label class="label">{{ f.label }}</label>
-        <textarea v-if="f.type === 'textarea'" v-model="q[f.key]" class="input" rows="2" />
+        <textarea dir="auto" v-if="f.type === 'textarea'" v-model="q[f.key]" class="input" rows="2" />
         <select v-else-if="f.type === 'select'" v-model="q[f.key]" class="input">
           <option value="">—</option>
           <option v-for="o in f.options" :key="o" :value="o">{{ o.replace('_', ' ') }}</option>

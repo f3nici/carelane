@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
+import { formatDateTime } from '../utils/time.js'
 
 const api = useApi()
 const toast = useToastStore()
@@ -116,7 +117,7 @@ async function saveSettings () {
           </div>
           <div class="flex justify-between gap-3">
             <span class="text-mid">Last successful sync</span>
-            <span>{{ status.last_synced_at ? new Date(status.last_synced_at).toLocaleString() : 'never' }}</span>
+            <span>{{ status.last_synced_at ? formatDateTime(status.last_synced_at) : 'never' }}</span>
           </div>
           <div class="flex justify-between gap-3">
             <span class="text-mid">Automatic sync</span>
@@ -126,7 +127,7 @@ async function saveSettings () {
           </div>
           <div v-if="status.last_sync_error" class="flex items-start justify-between gap-2">
             <p class="text-danger">
-              Last error{{ status.last_sync_error.at ? ' (' + new Date(status.last_sync_error.at).toLocaleString() + ')' : '' }}:
+              Last error{{ status.last_sync_error.at ? ' (' + formatDateTime(status.last_sync_error.at) + ')' : '' }}:
               {{ status.last_sync_error.error || 'unknown' }}
             </p>
             <button class="btn-ghost text-xs shrink-0" :disabled="busy" @click="clearError">Clear</button>
@@ -141,8 +142,8 @@ async function saveSettings () {
 
         <label class="flex items-center gap-2 text-sm"><input v-model="status.enabled" type="checkbox" class="accent-accent" /> Sync scheduled shifts to Google Calendar</label>
         <div class="grid sm:grid-cols-2 gap-4">
-          <div><label class="label">Calendar ID</label><input v-model="status.calendar_id" class="input" placeholder="primary" /></div>
-          <div><label class="label">Timezone</label><input v-model="status.timezone" class="input" placeholder="Australia/Perth" /></div>
+          <div><label class="label">Calendar ID</label><input dir="auto" v-model="status.calendar_id" class="input" placeholder="primary" /></div>
+          <div><label class="label">Timezone</label><input dir="auto" v-model="status.timezone" class="input" placeholder="Australia/Perth" /></div>
         </div>
         <div class="flex flex-wrap gap-2">
           <button class="btn-primary" :disabled="busy" @click="saveSettings">Save</button>

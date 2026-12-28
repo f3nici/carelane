@@ -17,6 +17,7 @@ import { logActivity, diffChanges } from '../services/activityService.js'
 import { parsePagination, paginationMeta, ok } from '../utils/pagination.js'
 import { ApiError } from '../middleware/errorHandler.js'
 import { sqlite } from '../db/connection.js'
+import { assertFresh } from '../middleware/staleEdit.js'
 
 const router = Router()
 // Report drafting fans out to many Haiku + one Sonnet call; cap per-operator.
@@ -59,6 +60,7 @@ router.get('/:id', (req, res) => {
 
 router.put('/:id', validatePartial(reportSchema), (req, res) => {
   const before = reportService.getReport(Number(req.params.id))
+  assertFresh(req, before.updated_at)
   const report = reportService.updateReport(Number(req.params.id), req.body)
   const action = before.status === 'draft' && report.status === 'final' ? 'finalised' : 'updated'
   logActivity('report', report.id, req.session.userId, action, { changes: diffChanges(before, report, Object.keys(req.body)) })

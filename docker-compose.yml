@@ -10,6 +10,7 @@ services:
     environment:
       PORT: 3778 # Internal Port
       NODE_ENV: production
+      TZ: ${TZ:-Australia/Perth}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       ENCRYPTION_SECRET: ${ENCRYPTION_SECRET:?set ENCRYPTION_SECRET in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
