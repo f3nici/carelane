@@ -62,7 +62,7 @@ export function createAccountService (ctx) {
    * @returns {number} user id
    */
   function setPasswordByUsername (username, newPassword) {
-    const user = sqlite.prepare('SELECT * FROM users WHERE username = ?').get(username)
+    const user = sqlite.prepare('SELECT * FROM users WHERE username = ? COLLATE NOCASE ORDER BY (username = ?) DESC, id LIMIT 1').get(username, username)
     if (!user) throw new ApiError(404, 'NOT_FOUND', `No user named "${username}"`)
     sqlite.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
       .run(hashPassword(newPassword), now(), user.id)

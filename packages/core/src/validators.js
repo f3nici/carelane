@@ -1,8 +1,18 @@
 import { z } from 'zod'
+import { isValidTimeZone } from './utils/time.js'
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be an ISO date (YYYY-MM-DD)')
-const time = z.string().regex(/^\d{2}:\d{2}$/, 'must be HH:MM')
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a date (YYYY-MM-DD)')
+const time = z.string().regex(/^\d{2}:\d{2}$/, 'must be a time like 09:30')
 const optStr = z.string().trim().max(2000).nullish().transform(v => v || null)
+// A required single-line text field: trimmed, refused when empty, capped.
+const reqStr = (max = 200) => z.string().trim().min(1).max(max)
+// Passwords are never trimmed (spaces inside are kept as typed), but a password
+// of only spaces is refused. The cap stops a huge body reaching the hasher.
+const PASSWORD_MAX = 200
+const notOnlySpaces = v => v.trim().length > 0
+const anyPassword = z.string().min(1).max(1000)
+const newPassword = z.string().min(10, 'must be at least 10 characters').max(PASSWORD_MAX)
+  .refine(notOnlySpaces, "can't be only spaces")
 const bool01 = z.union([z.boolean(), z.literal(0), z.literal(1)]).transform(v => (v === true || v === 1) ? 1 : 0)
 
 /**
@@ -93,8 +103,8 @@ export function isPublicHttpUrl (value) {
 }
 
 export const loginSchema = z.object({
-  username: z.string().trim().min(1),
-  password: z.string().min(1),
+  username: reqStr(200),
+  password: anyPassword,
   // TOTP code or recovery code (when 2FA is enabled); a recovery code with its
   // dashes is 24 characters.
   token: z.string().trim().max(40).nullish()
@@ -105,13 +115,13 @@ export const totpConfirmSchema = z.object({
 })
 
 export const totpDisableSchema = z.object({
-  password: z.string().min(1)
+  password: anyPassword
 })
 
 export const changePasswordSchema = z.object({
-  current_password: z.string().min(1),
+  current_password: anyPassword,
   // A self-hosted single-operator admin account — favour length over composition rules.
-  new_password: z.string().min(10, 'must be at least 10 characters').max(200)
+  new_password: newPassword
 })
 
 // Passkey (WebAuthn) ceremony bodies. The `response` object is the raw
@@ -153,13 +163,14 @@ export const activityQuerySchema = z.object({
 })
 
 export const clientSchema = z.object({
-  first_name: z.string().trim().min(1),
-  last_name: z.string().trim().min(1),
+  first_name: reqStr(120),
+  last_name: reqStr(120),
   preferred_name: optStr,
   ndis_number: z.string().regex(/^\d{9}$/, 'NDIS number must be 9 digits').nullish().or(z.literal('').transform(() => null)),
   date_of_birth: isoDate.nullish(),
   phone: optStr,
-  email: z.string().email().nullish().or(z.literal('').transform(() => null)),
+  // Plus addresses and private relay addresses (Apple's hide-my-email) are fine.
+  email: z.string().trim().max(254).email().nullish().or(z.literal('').transform(() => null)),
   address: optStr,
   suburb: optStr,
   state: z.string().trim().max(3).default('WA'),
@@ -179,16 +190,16 @@ export const clientSchema = z.object({
 
 export const agreementSchema = z.object({
   client_id: z.number().int().positive(),
-  title: z.string().trim().min(1),
+  title: reqStr(200),
   status: z.enum(['draft', 'active', 'expired', 'cancelled']).default('draft'),
   start_date: isoDate.nullish(),
   end_date: isoDate.nullish(),
   review_date: isoDate.nullish(),
-  supports_summary: z.string().max(20000).nullish().transform(v => v || null),
+  supports_summary: z.string().trim().max(20000).nullish().transform(v => v || null),
   hourly_rate: z.number().nonnegative().nullish(),
   total_budget: z.number().nonnegative().nullish(),
   questionnaire_json: z.record(z.string(), z.any()).nullish(),
-  body_markdown: z.string().max(200000).nullish().transform(v => v || null),
+  body_markdown: z.string().trim().max(200000).nullish().transform(v => v || null),
   line_items: z.array(z.object({
     billing_code_id: z.number().int().positive().nullish(),
     description: optStr,
@@ -205,11 +216,11 @@ export const shiftSchema = z.object({
   duration_hours: z.number().positive().max(24).nullish(),
   billing_code_id: z.number().int().positive().nullish(),
   location: optStr,
-  support_provided: z.string().max(20000).nullish().transform(v => v || null),
-  body: z.string().max(100000).nullish().transform(v => v || null),
-  participant_response: z.string().max(20000).nullish().transform(v => v || null),
+  support_provided: z.string().trim().max(20000).nullish().transform(v => v || null),
+  body: z.string().trim().max(100000).nullish().transform(v => v || null),
+  participant_response: z.string().trim().max(20000).nullish().transform(v => v || null),
   incident_flag: bool01.default(0),
-  incident_details: z.string().max(50000).nullish().transform(v => v || null),
+  incident_details: z.string().trim().max(50000).nullish().transform(v => v || null),
   follow_up_required: bool01.default(0),
   billed: bool01.default(0),
   finalised: bool01.default(0)
@@ -229,7 +240,7 @@ export const scheduledShiftSchema = z.object({
   end_time: time.nullish(),
   billing_code_id: z.number().int().positive().nullish(),
   location: optStr,
-  plan_notes: z.string().max(20000).nullish().transform(v => v || null)
+  plan_notes: z.string().trim().max(20000).nullish().transform(v => v || null)
 })
 
 export const recurrenceSchema = z.object({
@@ -245,7 +256,7 @@ export const recurrenceSchema = z.object({
   end_time: time.nullish(),
   billing_code_id: z.number().int().positive().nullish(),
   location: optStr,
-  plan_notes: z.string().max(20000).nullish().transform(v => v || null),
+  plan_notes: z.string().trim().max(20000).nullish().transform(v => v || null),
   active: bool01.default(1)
 })
 
@@ -264,26 +275,13 @@ export const scheduleNoteSchema = z.object({
   end_time: time.nullish(),
   billing_code_id: z.number().int().positive().nullish(),
   location: optStr,
-  support_provided: z.string().max(20000).nullish().transform(v => v || null),
-  body: z.string().max(100000).nullish().transform(v => v || null),
-  participant_response: z.string().max(20000).nullish().transform(v => v || null),
+  support_provided: z.string().trim().max(20000).nullish().transform(v => v || null),
+  body: z.string().trim().max(100000).nullish().transform(v => v || null),
+  participant_response: z.string().trim().max(20000).nullish().transform(v => v || null),
   incident_flag: bool01.default(0),
-  incident_details: z.string().max(50000).nullish().transform(v => v || null),
+  incident_details: z.string().trim().max(50000).nullish().transform(v => v || null),
   follow_up_required: bool01.default(0)
 })
-
-/**
- * True when `tz` is an IANA timezone this runtime's Intl understands.
- * @param {string} tz
- * @returns {boolean}
- */
-function isValidTimeZone (tz) {
-  if (!tz) return false
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(0)
-    return true
-  } catch { return false }
-}
 
 export const googleSettingsSchema = z.object({
   enabled: bool01.optional(),
@@ -301,8 +299,8 @@ export const ntfySettingsSchema = z.object({
   // Restricted to a public http(s) host so a visitor/operator can't point the
   // outbound push at the host's own network or a cloud metadata endpoint (SSRF).
   server_url: z.string().trim().url().max(300)
-    .refine(isPublicHttpUrl, 'server URL must be a public http(s) address').optional(),
-  topic: z.string().trim().regex(/^[-_A-Za-z0-9]{0,64}$/, 'topic may use letters, numbers, - and _').optional(),
+    .refine(isPublicHttpUrl, 'must be a public http(s) address').optional(),
+  topic: z.string().trim().regex(/^[-_A-Za-z0-9]{0,64}$/, 'may use letters, numbers, - and _').optional(),
   priority: z.enum(['min', 'low', 'default', 'high', 'max']).optional(),
   notify_plan_reviews: bool01.optional(),
   notify_incidents: bool01.optional(),
@@ -330,7 +328,7 @@ export const reportSchema = z.object({
   report_type: z.enum(['progress', 'plan_review', 'incident', 'general']).default('progress'),
   period_start: isoDate.nullish(),
   period_end: isoDate.nullish(),
-  body_markdown: z.string().max(500000).nullish().transform(v => v || null),
+  body_markdown: z.string().trim().max(500000).nullish().transform(v => v || null),
   source_shift_ids: z.array(z.number().int().positive()).nullish(),
   status: z.enum(['draft', 'final']).default('draft')
 })
@@ -349,8 +347,8 @@ export const shareLinkSchema = z.object({
 })
 
 export const billingCodeSchema = z.object({
-  code: z.string().trim().min(1),
-  name: z.string().trim().min(1),
+  code: reqStr(60),
+  name: reqStr(300),
   support_category: optStr,
   registration_group: optStr,
   unit: z.enum(['H', 'E', 'D', 'WK', 'MON']).default('H'),
@@ -363,7 +361,7 @@ export const billingCodeSchema = z.object({
 })
 
 export const billingImportCommitSchema = z.object({
-  price_guide_version: z.string().trim().min(1),
+  price_guide_version: reqStr(60),
   rows: z.array(billingCodeSchema.omit({ price_guide_version: true, active: true })).min(1),
   deactivate_missing: bool01.default(0)
 })
@@ -415,16 +413,16 @@ export const incidentReportSchema = z.object({
   reportable: bool01.default(0),
   reportable_category: z.enum(['death', 'serious_injury', 'abuse_or_neglect',
     'unlawful_contact', 'sexual_misconduct', 'unauthorised_restrictive_practice']).nullish(),
-  description: z.string().max(50000).nullish().transform(v => v || null),
-  immediate_actions: z.string().max(50000).nullish().transform(v => v || null),
-  persons_involved: z.string().max(20000).nullish().transform(v => v || null),
-  witnesses: z.string().max(20000).nullish().transform(v => v || null),
-  injuries: z.string().max(20000).nullish().transform(v => v || null),
-  contributing_factors: z.string().max(20000).nullish().transform(v => v || null),
+  description: z.string().trim().max(50000).nullish().transform(v => v || null),
+  immediate_actions: z.string().trim().max(50000).nullish().transform(v => v || null),
+  persons_involved: z.string().trim().max(20000).nullish().transform(v => v || null),
+  witnesses: z.string().trim().max(20000).nullish().transform(v => v || null),
+  injuries: z.string().trim().max(20000).nullish().transform(v => v || null),
+  contributing_factors: z.string().trim().max(20000).nullish().transform(v => v || null),
   reported_to_ndis: bool01.default(0),
   reported_to_ndis_date: isoDate.nullish(),
-  notified_parties: z.string().max(20000).nullish().transform(v => v || null),
-  follow_up_actions: z.string().max(50000).nullish().transform(v => v || null),
+  notified_parties: z.string().trim().max(20000).nullish().transform(v => v || null),
+  follow_up_actions: z.string().trim().max(50000).nullish().transform(v => v || null),
   follow_up_due_date: isoDate.nullish(),
   status: z.enum(['open', 'in_progress', 'closed']).default('open')
 })
@@ -439,10 +437,10 @@ export const restrictivePracticeSchema = z.object({
   authorisation_ref: z.string().trim().max(120).nullish().transform(v => v || null),
   reported_to_commission: bool01.default(0),
   shift_note_id: z.number().int().positive().nullish(),
-  description: z.string().max(20000).nullish().transform(v => v || null),
-  antecedent: z.string().max(20000).nullish().transform(v => v || null),
-  alternatives_tried: z.string().max(20000).nullish().transform(v => v || null),
-  outcome: z.string().max(20000).nullish().transform(v => v || null)
+  description: z.string().trim().max(20000).nullish().transform(v => v || null),
+  antecedent: z.string().trim().max(20000).nullish().transform(v => v || null),
+  alternatives_tried: z.string().trim().max(20000).nullish().transform(v => v || null),
+  outcome: z.string().trim().max(20000).nullish().transform(v => v || null)
 })
 
 // Medication administration record (MAR). Name/dose plain (listable); the PRN /
@@ -456,8 +454,8 @@ export const medicationRecordSchema = z.object({
   prn: bool01.default(0),
   status: z.enum(['administered', 'refused', 'missed', 'withheld', 'self_administered']).default('administered'),
   shift_note_id: z.number().int().positive().nullish(),
-  reason: z.string().max(20000).nullish().transform(v => v || null),
-  notes: z.string().max(20000).nullish().transform(v => v || null),
+  reason: z.string().trim().max(20000).nullish().transform(v => v || null),
+  notes: z.string().trim().max(20000).nullish().transform(v => v || null),
   witnessed_by: z.string().trim().max(120).nullish().transform(v => v || null)
 })
 
@@ -506,8 +504,8 @@ export const settingsSchema = z.object({
 // display name + role, created with an initial password the worker can later
 // change. Usernames are lower-cased/trimmed to keep the login lookup stable.
 const username = z.string().trim().toLowerCase().min(3, 'must be at least 3 characters').max(60)
-  .regex(/^[a-z0-9._-]+$/, 'letters, numbers, dot, underscore and hyphen only')
-const userPassword = z.string().min(10, 'must be at least 10 characters').max(200)
+  .regex(/^[a-z0-9._-]+$/, 'can use letters, numbers, dot, underscore and hyphen only')
+const userPassword = newPassword
 
 export const userCreateSchema = z.object({
   username,
@@ -539,8 +537,8 @@ export const clientWorkersSchema = z.object({
 // Client-portal login (participant-facing). Mirrors the staff login shape but is
 // a wholly separate surface (see routes/portal.js).
 export const portalLoginSchema = z.object({
-  username: z.string().trim().min(1),
-  password: z.string().min(1)
+  username: reqStr(200),
+  password: anyPassword
 })
 
 // Admin-managed client-portal account. `username` reuses the same character

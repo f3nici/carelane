@@ -17,6 +17,7 @@ export const ctx = {
   crypto,
   encryptionSecret: config.encryptionSecret,
   now: () => Date.now(),
+  timeZone: config.timeZone,
   // Populated by googleCalendarService when it loads (server-only, optional).
   googleCalendar: null
 }

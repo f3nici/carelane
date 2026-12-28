@@ -32,7 +32,7 @@ onMounted(load)
       <h1 class="text-2xl font-semibold">Clients</h1>
       <router-link v-if="auth.isAdmin" to="/clients/new" class="btn-primary fab">+ New client</router-link>
     </div>
-    <input v-model="q" class="input max-w-md" placeholder="Search preferred name, suburb, postcode or NDIS number…" />
+    <input dir="auto" v-model="q" class="input max-w-md" placeholder="Search preferred name, suburb, postcode or NDIS number…" />
     <p v-if="!clients.length" class="text-mid text-sm">No clients found.</p>
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
       <ClientCard v-for="c in clients" :key="c.id" :client="c" />

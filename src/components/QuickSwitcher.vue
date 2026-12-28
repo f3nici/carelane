@@ -97,7 +97,7 @@ defineExpose({ show })
       <div class="sheet md:max-w-lg !p-0 !pt-4 md:!pt-0 overflow-hidden" role="dialog" aria-modal="true" aria-label="Search clients">
         <div class="flex items-center gap-3 px-5 min-h-[56px] border-b border-fg/10">
           <svg class="h-4 w-4 shrink-0 text-mid" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.3-4.3M11 18a7 7 0 110-14 7 7 0 010 14z" /></svg>
-          <input
+          <input dir="auto"
             ref="inputEl"
             v-model="q"
             type="text"

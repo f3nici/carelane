@@ -35,7 +35,8 @@ export function createRecurrenceService (ctx, services) {
   const UPDATABLE = [...COLUMNS, 'worker_id']
 
   const now = () => new Date(ctx.now()).toISOString()
-  const today = () => new Date(ctx.now()).toISOString().slice(0, 10)
+  // Today in the app's time zone, not UTC (a Perth morning is still yesterday in UTC).
+  const today = () => services.settings.today()
   const parse = s => new Date(`${s}T00:00:00Z`)
   const fmt = d => d.toISOString().slice(0, 10)
   const addDays = (d, n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x }

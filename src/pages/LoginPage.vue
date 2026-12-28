@@ -132,7 +132,7 @@ async function signInWithPasskey () {
         </div>
         <div>
           <label class="label" for="token">{{ useRecovery ? 'Recovery code' : 'Authentication code' }}</label>
-          <input
+          <input dir="auto"
             id="token"
             ref="tokenInput"
             v-model="token"
@@ -169,7 +169,7 @@ async function signInWithPasskey () {
         <form class="space-y-4" @submit.prevent="submit">
           <div>
             <label class="label" for="username">Username</label>
-            <input id="username" v-model="username" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+            <input dir="auto" id="username" v-model="username" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" required />
           </div>
           <div>
             <label class="label" for="password">Password</label>

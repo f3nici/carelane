@@ -3,7 +3,7 @@ import dns from 'node:dns/promises'
 import { isPublicHttpUrl, isPrivateHost } from '@carelane/core'
 import { sqlite } from '../db/connection.js'
 import config from '../config.js'
-import { getSetting, updateSettings } from './settingsService.js'
+import { getSetting, updateSettings, timeZone } from './settingsService.js'
 import { logActivity } from './activityService.js'
 import { clientDisplayName } from './clientService.js'
 import { agreementDueDate } from './agreementService.js'
@@ -65,9 +65,10 @@ const num = (key) => Number(setting(key)) || Number(NTFY_DEFAULTS[key]) || 0
 const timeoutMs = () => Math.max(1000, num('ntfy_timeout_ms'))
 
 /** Operator timezone, shared with the calendar mirror / roster clock. */
-const tz = () => getSetting('google_calendar_timezone', 'Australia/Perth')
+const tz = () => getSetting('google_calendar_timezone', config.timeZone)
 
-const isoDate = ms => new Date(ms).toISOString().slice(0, 10)
+// Calendar day of an instant in the operator's zone (not UTC).
+const isoDate = ms => localDate(new Date(ms), timeZone())
 
 /** True once the operator has set a topic and enabled notifications. */
 export function isConfigured () {

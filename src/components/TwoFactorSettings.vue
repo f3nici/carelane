@@ -113,7 +113,7 @@ function copyRecovery () {
           <code class="block bg-deep rounded-lg px-3 py-2 font-mono text-xs break-all">{{ setup.secret }}</code>
           <label class="label">Enter the 6-digit code to confirm</label>
           <div class="flex gap-2">
-            <input v-model="token" class="input max-w-[10rem] tracking-widest" inputmode="numeric" placeholder="123456" />
+            <input dir="auto" v-model="token" class="input max-w-[10rem] tracking-widest" inputmode="numeric" placeholder="123456" />
             <button class="btn-primary" :disabled="busy || !token" @click="enable">Verify & enable</button>
           </div>
         </div>

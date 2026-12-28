@@ -2,6 +2,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import RecurringSeriesModal from './RecurringSeriesModal.vue'
+import { today } from '../utils/time.js'
 
 // Every repeating appointment in one place. The calendar shows the individual
 // occurrences a series produced; this is where the series itself is edited or
@@ -45,7 +46,7 @@ function summary (s) {
 
 /** A series is "running" only while it is active and not past its end date. */
 function running (s) {
-  return !!s.active && (!s.until_date || s.until_date >= new Date().toISOString().slice(0, 10))
+  return !!s.active && (!s.until_date || s.until_date >= today())
 }
 
 async function onChanged () {
@@ -72,7 +73,7 @@ async function onChanged () {
       <li v-for="s in visible" :key="s.id">
         <button class="w-full text-left rounded-lg border border-fg/10 px-3 py-2 hover:bg-fg/5" @click="editingId = s.id">
           <span class="flex flex-wrap items-center gap-2">
-            <span class="font-medium text-sm">{{ s.client_display_name }}</span>
+            <span class="font-medium text-sm"><bdi>{{ s.client_display_name }}</bdi></span>
             <span v-if="s.title" class="text-xs text-mid truncate">{{ s.title }}</span>
             <span class="pill ml-auto" :class="running(s) ? 'bg-accent/20 text-accent' : 'bg-tonal text-mid'">
               {{ running(s) ? 'Running' : 'Ended' }}
@@ -83,7 +84,7 @@ async function onChanged () {
             {{ s.upcoming_count }} upcoming<template v-if="s.next_date"> · next {{ s.next_date }}</template>
             <template v-if="s.until_date"> · until {{ s.until_date }}</template>
             <template v-else> · no end date</template>
-            <template v-if="s.worker_display_name"> · {{ s.worker_display_name }}</template>
+            <template v-if="s.worker_display_name"> · <bdi>{{ s.worker_display_name }}</bdi></template>
           </span>
         </button>
       </li>

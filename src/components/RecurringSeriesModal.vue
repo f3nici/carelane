@@ -3,6 +3,7 @@ import { reactive, ref, computed, onMounted } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import BillingCodePicker from './BillingCodePicker.vue'
+import { today } from '../utils/time.js'
 
 // Whole-series editor for a recurring appointment. A materialised occurrence on
 // the roster can only ever be edited one day at a time; this is the other half —
@@ -35,7 +36,7 @@ const FREQUENCY_LABEL = { daily: 'day', weekly: 'week', fortnightly: 'fortnight'
 const busy = ref(false)
 const loading = ref(true)
 const series = ref(null)
-const endFrom = ref(props.defaultEndFrom || new Date().toISOString().slice(0, 10))
+const endFrom = ref(props.defaultEndFrom || today())
 
 const form = reactive({
   worker_id: null, title: '', frequency: 'weekly', interval: 1, weekdays: [],
@@ -117,7 +118,7 @@ async function saveAll () {
       location: form.location || null,
       plan_notes: form.plan_notes || null,
       active: form.active ? 1 : 0
-    })
+    }, { version: series.value?.updated_at })
     toast.push(`Series updated — ${shifts(res.data.occurrences_created)} rescheduled`, 'success')
     emit('changed'); emit('close')
   } catch { /* toast via interceptor */ } finally { busy.value = false }
@@ -154,7 +155,7 @@ async function removeAll () {
       <div class="flex items-center justify-between gap-3">
         <div class="min-w-0">
           <h2 class="text-lg font-semibold">Repeating appointment</h2>
-          <p v-if="series" class="text-xs text-mid truncate">{{ series.client_display_name }}<template v-if="series.title"> · {{ series.title }}</template></p>
+          <p v-if="series" class="text-xs text-mid truncate"><bdi>{{ series.client_display_name }}</bdi><template v-if="series.title"> · {{ series.title }}</template></p>
         </div>
         <button class="text-mid hover:text-fg" aria-label="Close" @click="emit('close')">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18" /></svg>
@@ -173,7 +174,7 @@ async function removeAll () {
         <div class="grid sm:grid-cols-2 gap-4">
           <div class="sm:col-span-2">
             <label class="label">Participant</label>
-            <input class="input" :value="series.client_display_name" disabled />
+            <input dir="auto" class="input" :value="series.client_display_name" disabled />
             <p class="text-xs text-mid mt-1">Create a new series to roster a different participant.</p>
           </div>
           <div class="sm:col-span-2">
@@ -184,7 +185,7 @@ async function removeAll () {
             </select>
             <p class="text-xs text-mid mt-1">Re-rosters every upcoming shift in the series.</p>
           </div>
-          <div class="sm:col-span-2"><label class="label">Title (optional)</label><input v-model="form.title" class="input" placeholder="e.g. Community access" /></div>
+          <div class="sm:col-span-2"><label class="label">Title (optional)</label><input dir="auto" v-model="form.title" class="input" placeholder="e.g. Community access" /></div>
           <div>
             <label class="label">Frequency</label>
             <select v-model="form.frequency" class="input">
@@ -210,7 +211,7 @@ async function removeAll () {
           </div>
           <div><label class="label">Start</label><input v-model="form.start_time" type="time" class="input" /></div>
           <div><label class="label">End</label><input v-model="form.end_time" type="time" class="input" /></div>
-          <div><label class="label">Location</label><input v-model="form.location" class="input" /></div>
+          <div><label class="label">Location</label><input dir="auto" v-model="form.location" class="input" /></div>
           <div>
             <label class="label">Status</label>
             <label class="flex items-center gap-2 text-sm pt-2"><input v-model="form.active" type="checkbox" class="accent-accent" /> Keep scheduling new shifts</label>
@@ -221,7 +222,7 @@ async function removeAll () {
           </div>
           <div class="sm:col-span-2">
             <label class="label">Plan notes (encrypted)</label>
-            <textarea v-model="form.plan_notes" class="input" rows="2" placeholder="What's planned for these shifts" />
+            <textarea dir="auto" v-model="form.plan_notes" class="input" rows="2" placeholder="What's planned for these shifts" />
           </div>
         </div>
 

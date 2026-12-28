@@ -128,7 +128,8 @@ export function applyRetention () {
 }
 
 /**
- * Schedule the nightly backup (default 02:00 local time) via node-cron.
+ * Schedule the nightly backup (default 02:00 in the app's time zone, `TZ`,
+ * not the container's clock) via node-cron.
  */
 export function scheduleBackups () {
   if (!config.backupEnabled) return
@@ -138,6 +139,6 @@ export function scheduleBackups () {
       logger.error('nightly backup failed', { error: err.message })
       logActivity('backup', null, null, 'failed', { error: err.message?.slice(0, 100) })
     })
-  })
-  logger.info('nightly backups scheduled', { time: config.backupTime, retention_days: config.backupRetention })
+  }, { timezone: config.timeZone })
+  logger.info('nightly backups scheduled', { time: config.backupTime, time_zone: config.timeZone, retention_days: config.backupRetention })
 }

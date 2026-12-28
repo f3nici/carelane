@@ -5,5 +5,7 @@ import { services } from './_core.js'
 export const {
   getSettings,
   getSetting,
-  updateSettings
+  updateSettings,
+  timeZone,
+  today
 } = services.settings

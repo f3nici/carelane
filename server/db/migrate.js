@@ -722,6 +722,29 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_client_portal_accounts_username ON client_
 CREATE UNIQUE INDEX IF NOT EXISTS idx_client_portal_accounts_client ON client_portal_accounts (client_id);
 `)
 
+  // Save-once keys for POSTs retried after a dropped connection (see
+  // middleware/idempotency.js). The kept reply is encrypted; rows are purged
+  // after a day.
+  sqlite.exec(`
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+  user_id INTEGER NOT NULL,
+  key TEXT NOT NULL,
+  path TEXT NOT NULL,
+  status INTEGER,
+  body TEXT,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, key)
+);
+CREATE INDEX IF NOT EXISTS idx_idempotency_created ON idempotency_keys (created_at);
+`)
+
+  // Case-insensitive unique usernames (STANDARDS.md 10): "Sam" and "sam" are one
+  // login. Never drops or renames data: if old rows already differ only by
+  // case, the index is skipped with a warning and the app-level check still
+  // refuses new clashes. Sign-in then prefers the exact-case match.
+  ensureNoCaseUnique('users', 'username', 'idx_users_username_nocase')
+  ensureNoCaseUnique('client_portal_accounts', 'username', 'idx_portal_username_nocase')
+
   migrateChunkFts()
 
   // Blind-index keyword search over shift notes (added post-launch). The note
@@ -738,6 +761,30 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_client_portal_accounts_client ON client_po
   // Seal any legacy plaintext in columns promoted to at-rest encryption
   // (client health fields, report + agreement bodies). Idempotent.
   encryptLegacyPlaintextColumns()
+}
+
+/**
+ * Add a case-insensitive unique index on a text column when the existing rows
+ * allow it. Rows that already clash are left as they are (nothing is renamed
+ * or deleted) and the index is skipped, so the migration never fails a boot.
+ * Table, column and index names are internal constants.
+ * @param {string} table
+ * @param {string} column
+ * @param {string} index
+ * @returns {boolean} true when the index exists afterwards
+ */
+export function ensureNoCaseUnique (table, column, index) {
+  const exists = sqlite.prepare("SELECT 1 FROM sqlite_master WHERE type = 'index' AND name = ?").get(index)
+  if (exists) return true
+  const clash = sqlite.prepare(
+    `SELECT ${column} COLLATE NOCASE AS v, COUNT(*) AS n FROM ${table} GROUP BY ${column} COLLATE NOCASE HAVING n > 1 LIMIT 1`
+  ).get()
+  if (clash) {
+    console.warn(`[migrate] ${table}.${column} has values that differ only by case; case-insensitive unique index skipped`)
+    return false
+  }
+  sqlite.exec(`CREATE UNIQUE INDEX ${index} ON ${table} (${column} COLLATE NOCASE)`)
+  return true
 }
 
 /**

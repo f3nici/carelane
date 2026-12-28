@@ -1,7 +1,7 @@
 import crypto from 'node:crypto'
 import { sqlite } from '../db/connection.js'
 import config from '../config.js'
-import { getSetting } from './settingsService.js'
+import { getSetting, today } from './settingsService.js'
 import { listScheduled } from './scheduleService.js'
 import { shiftEndDate } from '../utils/timezone.js'
 
@@ -196,10 +196,9 @@ function eventLines (shift, tz, host, stamp) {
  * @returns {string} the .ics body (CRLF line endings)
  */
 export function buildFeed (user, host) {
-  const tz = getSetting('google_calendar_timezone', 'Australia/Perth')
-  const today = new Date()
-  const from = new Date(today.getTime() - PAST_DAYS * 86400000).toISOString().slice(0, 10)
-  const to = new Date(today.getTime() + FUTURE_DAYS * 86400000).toISOString().slice(0, 10)
+  const tz = getSetting('google_calendar_timezone', config.timeZone)
+  const from = today(-PAST_DAYS)
+  const to = today(FUTURE_DAYS)
   const filters = { from, to }
   // A worker's feed is scoped to their own shifts; an admin's is unrestricted.
   if (user.role !== 'admin') filters.worker_id = user.id

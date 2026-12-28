@@ -94,6 +94,12 @@ and `npm test` must pass; CI runs the same through `.github/workflows/checks.yml
   reset offline via `npm run reset-password` — never over the API.
 - Backups can be restored only via the offline `npm run restore` CLI (never over
   the API); a stale-backup warning logs on startup.
+- Edge cases (STANDARDS.md 10, decisions D10 to D16): "today" and shown times
+  use `settings.timeZone()` / `src/utils/time.js` (Settings zone, else `TZ`,
+  else Australia/Perth), never `toISOString().slice(0, 10)` or the browser's
+  zone. Edits send the loaded `updated_at` (`api.put(url, body, { version })`)
+  and routes call `assertFresh` before updating. Text fields are trimmed and
+  capped in the validators; passwords are never trimmed.
 
 ## Style
 ES modules, no semicolons, single quotes, 2-space indent. Vue Composition API

@@ -5,6 +5,7 @@ import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import AuditLogPage from './AuditLogPage.vue'
+import { formatDateTime } from '../utils/time.js'
 
 const api = useApi()
 const toast = useToastStore()
@@ -126,7 +127,7 @@ async function doRestore () {
               <p v-if="item.sub_label" class="text-xs text-mid">{{ item.sub_label }}</p>
             </td>
             <td class="py-2 pr-4 whitespace-nowrap text-mid">
-              <span>{{ item.removed_at ? new Date(item.removed_at).toLocaleString() : '—' }}</span>
+              <span>{{ item.removed_at ? formatDateTime(item.removed_at) : '—' }}</span>
               <span v-if="item.kind === 'deactivated'" class="ml-2 text-xs text-warning">deactivated</span>
             </td>
             <td class="py-2 text-right">

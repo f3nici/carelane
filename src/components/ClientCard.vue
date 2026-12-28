@@ -10,7 +10,7 @@ defineProps({
   <router-link :to="`/clients/${client.id}`" class="card block hover:border-primary/50 transition-colors">
     <div class="flex items-start justify-between gap-2">
       <div>
-        <h3 class="font-semibold">{{ client.preferred_name || `${client.first_name} ${client.last_name}` }}</h3>
+        <h3 class="font-semibold" dir="auto">{{ client.preferred_name || `${client.first_name} ${client.last_name}` }}</h3>
         <p class="text-xs text-mid mt-0.5">{{ [client.suburb, client.state].filter(Boolean).join(', ') || 'No address' }}</p>
       </div>
       <StatusBadge :status="client.active ? 'active' : 'expired'" />

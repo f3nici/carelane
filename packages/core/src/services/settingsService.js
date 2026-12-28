@@ -1,3 +1,5 @@
+import { DEFAULT_TIME_ZONE, isValidTimeZone, localDateIn } from '../utils/time.js'
+
 /** Settings keys that must never be exposed or written via the API. */
 const PROTECTED_KEYS = new Set(['enc_canary', 'google_refresh_token_enc'])
 
@@ -48,5 +50,26 @@ export function createSettingsService (ctx) {
     return getSettings()
   }
 
-  return { getSettings, getSetting, updateSettings }
+  /**
+   * The app's time zone: the operator's setting (Settings, shared with the
+   * calendar mirror) when valid, else the host's configured zone (`TZ`), else
+   * Australia/Perth.
+   * @returns {string}
+   */
+  function timeZone () {
+    const saved = getSetting('google_calendar_timezone', null)
+    if (isValidTimeZone(saved)) return saved
+    return isValidTimeZone(ctx.timeZone) ? ctx.timeZone : DEFAULT_TIME_ZONE
+  }
+
+  /**
+   * Today's calendar date (YYYY-MM-DD) in the app's time zone.
+   * @param {number} [offsetDays] days to add
+   * @returns {string}
+   */
+  function today (offsetDays = 0) {
+    return localDateIn(ctx.now() + offsetDays * 86400000, timeZone())
+  }
+
+  return { getSettings, getSetting, updateSettings, timeZone, today }
 }

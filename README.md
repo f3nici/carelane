@@ -207,6 +207,7 @@ All configuration is via environment variables (see [`.env.example`](.env.exampl
 |----------|-------------|
 | `PORT` | HTTP port (default `3778`). |
 | `NODE_ENV` | `development` or `production`. |
+| `TZ` | Time zone (IANA name) for shift dates, "today", shown times and the nightly backup. Default `Australia/Perth`. **Settings → Google Calendar → Timezone** overrides it in the app. |
 | `SESSION_SECRET` | Session signing secret. **Required in production.** |
 | `ENCRYPTION_SECRET` | AES-256-GCM key material for PII. **Required in production. Cannot be rotated casually — see warning below.** |
 | `ANTHROPIC_API_KEY` | Claude API key; AI features are disabled without it. (The cheap/quality model IDs are set in-app under **Settings → AI**, not via env.) |

@@ -21,6 +21,8 @@ const isDefault = ref(false)
 const active = ref(true)
 const busy = ref(false)
 const confirmDelete = ref(false)
+// The loaded template's updated_at, for the stale-edit check on save.
+const version = ref(null)
 
 onMounted(async () => {
   if (id.value) {
@@ -33,6 +35,7 @@ onMounted(async () => {
     body.value = t.body_markdown || ''
     isDefault.value = !!t.is_default
     active.value = !!t.active
+    version.value = t.updated_at ?? null
   }
 })
 
@@ -53,7 +56,8 @@ async function save () {
   if (!body.value.trim()) { toast.push('Add the template body', 'warning'); return }
   busy.value = true
   try {
-    const res = id.value ? await api.put(`/templates/${id.value}`, payload()) : await api.post('/templates', payload())
+    const res = id.value ? await api.put(`/templates/${id.value}`, payload(), { version: version.value }) : await api.post('/templates', payload())
+    version.value = res.data.updated_at ?? null
     toast.push('Template saved', 'success')
     if (!id.value) router.replace(`/templates/${res.data.id}`)
   } catch { /* toast via interceptor */ } finally {
@@ -78,7 +82,7 @@ async function remove () {
 
     <div class="card">
       <div class="grid sm:grid-cols-2 gap-4">
-        <div class="sm:col-span-2"><label class="label">Name</label><input v-model="name" class="input" placeholder="e.g. Standard service agreement" /></div>
+        <div class="sm:col-span-2"><label class="label">Name</label><input dir="auto" v-model="name" class="input" placeholder="e.g. Standard service agreement" /></div>
         <div>
           <label class="label">Type</label>
           <select v-model="templateType" class="input">
@@ -93,7 +97,7 @@ async function remove () {
             <option v-for="r in ['progress', 'plan_review', 'incident', 'general']" :key="r" :value="r">{{ r.replace('_', ' ') }}</option>
           </select>
         </div>
-        <div class="sm:col-span-2"><label class="label">Description</label><input v-model="description" class="input" placeholder="When to use this template (optional)" /></div>
+        <div class="sm:col-span-2"><label class="label">Description</label><input dir="auto" v-model="description" class="input" placeholder="When to use this template (optional)" /></div>
         <label class="flex items-center gap-2 text-sm"><input v-model="isDefault" type="checkbox" class="accent-primary" /> Use as default for this type</label>
         <label class="flex items-center gap-2 text-sm"><input v-model="active" type="checkbox" class="accent-primary" /> Active</label>
       </div>

@@ -64,7 +64,7 @@ export function upsertAccount (clientId, data) {
 
   // Usernames are globally unique across portal accounts — reject a collision
   // with a *different* participant's login up front for a clear error.
-  const clash = sqlite.prepare('SELECT client_id FROM client_portal_accounts WHERE username = ?').get(data.username)
+  const clash = sqlite.prepare('SELECT client_id FROM client_portal_accounts WHERE username = ? COLLATE NOCASE AND client_id != ?').get(data.username, clientId)
   if (clash && clash.client_id !== clientId) {
     throw new ApiError(409, 'USERNAME_TAKEN', 'That portal username is already in use')
   }
@@ -146,7 +146,7 @@ export function destroySessionsForClient (clientId) {
  * @returns {object|null}
  */
 export function verifyLogin (username, password) {
-  const account = sqlite.prepare('SELECT * FROM client_portal_accounts WHERE username = ?').get(username)
+  const account = sqlite.prepare('SELECT * FROM client_portal_accounts WHERE username = ? COLLATE NOCASE ORDER BY (username = ?) DESC, id LIMIT 1').get(username, username)
   const passwordOk = verifyPassword(password, account ? account.password_hash : DUMMY_HASH)
   if (!account || !passwordOk || !account.active) return null
   // A password kept from before argon2id (bcrypt) becomes argon2id now.

@@ -3,6 +3,7 @@ import { useAuthStore } from '../stores/auth.js'
 import { useToastStore } from '../stores/toast.js'
 import router from '../router/index.js'
 import { isOnline } from './connectivity.js'
+import { shareWrite, trackWrite } from './inflight.js'
 
 const client = axios.create({
   baseURL: '/api/v1',
@@ -37,29 +38,44 @@ client.interceptors.response.use(
       router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
     } else if (status === 401 && onLogin && err.config?.method === 'get') {
       // Signed out on the login page: nothing to say.
+    } else if (status === 409 && error?.code === 'STALE_EDIT') {
+      // Someone saved this record on another device since it was loaded here.
+      useToastStore().push(error.message, 'warning')
     } else if (error?.message) {
       useToastStore().push(error.message, 'error')
     } else if (!err.response && !offline) {
       // Genuinely offline failures are expected and surfaced by the offline
       // indicator — only flag a network error when we believe we're online.
-      useToastStore().push('Network error — is the server running?', 'error')
+      useToastStore().push('Could not reach CareLane. Check the connection and try again.', 'error')
     }
     return Promise.reject(err)
   }
 )
 
 /**
+ * Request options for an edit. `version` is the record's `updated_at` as it
+ * was loaded; the server refuses the edit when the record changed since.
+ * @param {{version?:string|null}} [opts]
+ */
+function editConfig (opts) {
+  if (!opts || !('version' in opts)) return undefined
+  return { headers: { 'If-Match': `"${opts.version ?? ''}"` } }
+}
+
+/**
  * Centralized API access. All responses use the `{ success, data, meta }`
- * envelope; these helpers unwrap it.
+ * envelope; these helpers unwrap it. Writes that are identical to one still
+ * running join it, so a double click saves once.
  */
 export function useApi () {
   const unwrap = res => res.data
   return {
     raw: client,
     get: (url, params) => client.get(url, { params }).then(unwrap),
-    post: (url, body, config) => client.post(url, body, config).then(unwrap),
-    put: (url, body) => client.put(url, body).then(unwrap),
-    del: (url, body) => client.delete(url, body ? { data: body } : undefined).then(unwrap),
-    upload: (url, formData) => client.post(url, formData, { headers: { 'Content-Type': 'multipart/form-data' } }).then(unwrap)
+    post: (url, body, config) => shareWrite('post', url, body, () => client.post(url, body, config)).then(unwrap),
+    // `opts.version`: the loaded record's updated_at, for the stale-edit check.
+    put: (url, body, opts) => shareWrite('put', url, body, () => client.put(url, body, editConfig(opts))).then(unwrap),
+    del: (url, body) => shareWrite('delete', url, body, () => client.delete(url, body ? { data: body } : undefined)).then(unwrap),
+    upload: (url, formData) => trackWrite(() => client.post(url, formData, { headers: { 'Content-Type': 'multipart/form-data' } })).then(unwrap)
   }
 }

@@ -1,7 +1,7 @@
 import readline from 'node:readline'
 import config from '../config.js'
 import { sqlite } from './connection.js'
-import { setPasswordByUsername } from '../services/accountService.js'
+import { setPasswordByUsername, destroyOtherSessions } from '../services/accountService.js'
 
 /**
  * Offline password-reset CLI: `npm run reset-password [username]`.
@@ -26,12 +26,16 @@ async function main () {
     users.forEach(u => console.log(`  - ${u.username}`))
     username = (await prompt('\nUsername to reset: ')).trim()
   }
-  if (!users.some(u => u.username === username)) {
+  if (!users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
     console.error(`No user named "${username}".`)
     process.exit(1)
   }
 
   const password = await prompt(`New password for "${username}": `, { hidden: true })
+  if (!password.trim()) {
+    console.error('A password of only spaces is not allowed.')
+    process.exit(1)
+  }
   if (password.length < MIN_LENGTH) {
     console.error(`Password must be at least ${MIN_LENGTH} characters.`)
     process.exit(1)
@@ -42,8 +46,11 @@ async function main () {
     process.exit(1)
   }
 
-  setPasswordByUsername(username, password)
-  console.log(`\nPassword updated for "${username}". (database: ${config.dbPath})`)
+  const userId = setPasswordByUsername(username, password)
+  // A reset after a lost device must also sign that device out.
+  let ended = 0
+  try { ended = destroyOtherSessions(userId, '') } catch { /* no sessions table yet */ }
+  console.log(`\nPassword updated for "${username}"; ${ended} signed-in session(s) ended. (database: ${config.dbPath})`)
   process.exit(0)
 }
 

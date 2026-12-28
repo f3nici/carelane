@@ -34,6 +34,7 @@ import calendarFeedRoutes from './routes/calendarFeed.js'
 import shareLinkRoutes from './routes/shareLinks.js'
 import sharePublicRoutes from './routes/sharePublic.js'
 import portalRoutes from './routes/portal.js'
+import { idempotency } from './middleware/idempotency.js'
 
 /**
  * Build the configured Express app (middleware + routes) without binding a
@@ -115,7 +116,7 @@ export function createApp () {
     if (origin && config.corsOrigins.includes(origin)) {
       res.set('Access-Control-Allow-Origin', origin)
       res.set('Access-Control-Allow-Credentials', 'true')
-      res.set('Access-Control-Allow-Headers', 'Content-Type, x-csrf-token')
+      res.set('Access-Control-Allow-Headers', 'Content-Type, x-csrf-token, If-Match, Idempotency-Key')
       res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
     }
     if (req.method === 'OPTIONS') return res.sendStatus(204)
@@ -173,6 +174,8 @@ export function createApp () {
 
   const api = express.Router()
   api.use(csrfProtect)
+  // Save-once for POSTs sent with an Idempotency-Key (the offline note queue).
+  api.use(idempotency)
   api.use('/auth', authRoutes)
   // Client portal (participant-facing, read-only). Mounted INSIDE the session +
   // CSRF stack but BEFORE the staff `requireAuth`/`attachAccess` gate — a portal

@@ -4,6 +4,7 @@ import { startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/brow
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import { useAuthStore } from '../stores/auth.js'
+import { formatDate as formatInstantDate } from '../utils/time.js'
 
 const api = useApi()
 const toast = useToastStore()
@@ -70,7 +71,7 @@ async function remove (passkey) {
 }
 
 function formatDate (iso) {
-  return iso ? new Date(iso).toLocaleDateString() : '—'
+  return iso ? formatInstantDate(iso) : '—'
 }
 </script>
 
@@ -100,7 +101,7 @@ function formatDate (iso) {
       <div class="flex flex-col sm:flex-row gap-2 sm:items-end">
         <div class="flex-1">
           <label class="label">Name (optional)</label>
-          <input v-model="newName" class="input" placeholder="e.g. My laptop" maxlength="60" />
+          <input dir="auto" v-model="newName" class="input" placeholder="e.g. My laptop" maxlength="60" />
         </div>
         <div class="flex-1">
           <label class="label">Current password</label>

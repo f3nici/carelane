@@ -4,6 +4,7 @@ import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import { useAuthStore } from '../stores/auth.js'
 import ConfirmDialog from './ConfirmDialog.vue'
+import { formatDateTime } from '../utils/time.js'
 
 /**
  * Admin panel to manage a participant's client-portal login: grant access
@@ -83,7 +84,7 @@ async function remove () {
 
 function niceDateTime (iso) {
   if (!iso) return 'never'
-  try { return new Date(iso).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) } catch { return iso }
+  try { return formatDateTime(iso) } catch { return iso }
 }
 
 onMounted(load)
@@ -112,7 +113,7 @@ onMounted(load)
         <div class="space-y-3">
           <div>
             <label class="label" for="portal-username">Username</label>
-            <input id="portal-username" v-model="username" class="input max-w-xs" :disabled="auth.isDemo" autocomplete="off" />
+            <input dir="auto" id="portal-username" v-model="username" class="input max-w-xs" :disabled="auth.isDemo" autocomplete="off" />
           </div>
           <div>
             <label class="label" for="portal-password">{{ hasAccount ? 'New password (leave blank to keep)' : 'Password' }}</label>

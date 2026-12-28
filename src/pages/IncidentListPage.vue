@@ -72,7 +72,7 @@ onMounted(load)
         <tbody>
           <tr v-for="i in incidents" :key="i.id" class="border-b border-fg/5 hover:bg-fg/5">
             <td class="p-3"><router-link :to="`/incidents/${i.id}`" class="text-accent hover:underline">{{ i.incident_date }}</router-link></td>
-            <td class="p-3">{{ i.client_display_name }}</td>
+            <td class="p-3"><bdi>{{ i.client_display_name }}</bdi></td>
             <td class="p-3 text-xs">{{ TYPE_LABELS[i.incident_type] || i.incident_type }}</td>
             <td class="p-3"><StatusBadge :status="i.severity" /></td>
             <td class="p-3">

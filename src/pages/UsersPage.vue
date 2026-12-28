@@ -126,8 +126,8 @@ onMounted(loadUsers)
     <form v-if="!auth.isDemo" class="card space-y-3" @submit.prevent="createUser">
       <h2 class="font-semibold">Add a team member</h2>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <input v-model="draft.username" class="input" placeholder="Username" autocomplete="off" required />
-        <input v-model="draft.display_name" class="input" placeholder="Display name" required />
+        <input dir="auto" v-model="draft.username" class="input" placeholder="Username" autocomplete="off" required />
+        <input dir="auto" v-model="draft.display_name" class="input" placeholder="Display name" required />
         <input v-model="draft.password" type="password" class="input" placeholder="Initial password (min 10)" autocomplete="new-password" required />
         <select v-model="draft.role" class="input">
           <option value="worker">Support worker</option>
@@ -153,7 +153,7 @@ onMounted(loadUsers)
       <div v-for="u in visibleUsers" :key="u.id" class="card flex flex-wrap items-center gap-3">
         <div class="min-w-0 flex-1">
           <p class="font-medium truncate">
-            {{ u.display_name }}
+            <bdi>{{ u.display_name }}</bdi>
             <span v-if="u.id === auth.user?.id" class="text-mid text-xs">(you)</span>
             <span v-if="!u.active" class="pill bg-danger/15 text-danger ml-1">deactivated</span>
           </p>
@@ -181,7 +181,7 @@ onMounted(loadUsers)
     <!-- Assignment editor -->
     <div v-if="assignFor" class="scrim" @click.self="assignFor = null">
       <div class="sheet md:max-w-lg max-h-[85vh] flex flex-col" role="dialog" aria-modal="true">
-        <h2 class="font-semibold mb-1">Participants for {{ assignFor.display_name }}</h2>
+        <h2 class="font-semibold mb-1">Participants for <bdi>{{ assignFor.display_name }}</bdi></h2>
         <p class="text-mid text-xs mb-3">They can view (but not edit) everything for the participants you tick, and see only their own roster.</p>
         <div class="flex-1 overflow-y-auto space-y-1 pr-1">
           <p v-if="!allClients.length" class="text-mid text-sm">No participants yet.</p>

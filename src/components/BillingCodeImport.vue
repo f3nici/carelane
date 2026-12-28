@@ -66,7 +66,7 @@ async function commit () {
 
     <template v-if="rows.length">
       <div class="flex flex-wrap items-center gap-3">
-        <input v-model="version" class="input max-w-xs" placeholder="Price guide version, e.g. 2025-26 v1.0" />
+        <input dir="auto" v-model="version" class="input max-w-xs" placeholder="Price guide version, e.g. 2025-26 v1.0" />
         <label class="flex items-center gap-2 text-sm"><input v-model="deactivateMissing" type="checkbox" class="accent-warning" /> Deactivate items missing from this guide</label>
         <button class="btn-primary" :disabled="busy" @click="commit">Commit {{ rows.length }} items</button>
       </div>
@@ -80,7 +80,7 @@ async function commit () {
           <tbody>
             <tr v-for="(r, i) in rows" :key="r.code + i" class="border-b border-fg/5" :class="r.confidence === 'low' ? 'bg-warning/5' : ''">
               <td class="p-2 font-mono">{{ r.code }}</td>
-              <td class="p-2"><input v-model="r.name" class="input !py-1 !text-xs min-w-48" /></td>
+              <td class="p-2"><input dir="auto" v-model="r.name" class="input !py-1 !text-xs min-w-48" /></td>
               <td class="p-2">{{ r.unit }}</td>
               <td class="p-2"><input v-model.number="r.price_cap_standard" type="number" step="0.01" class="input !py-1 !text-xs w-20" /></td>
               <td class="p-2">{{ r.price_cap_remote ?? '—' }}</td>

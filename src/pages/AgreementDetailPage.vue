@@ -94,7 +94,7 @@ async function save () {
   if (!clientId.value) { toast.push('Choose a participant first', 'warning'); return }
   busy.value = true
   try {
-    const res = id.value ? await api.put(`/agreements/${id.value}`, payload()) : await api.post('/agreements', payload())
+    const res = id.value ? await api.put(`/agreements/${id.value}`, payload(), { version: agreement.value?.updated_at }) : await api.post('/agreements', payload())
     setFrom(res.data)
     toast.push('Agreement saved', 'success')
     if (!id.value) router.replace(`/agreements/${res.data.id}`)
@@ -106,7 +106,7 @@ async function save () {
 async function draft () {
   drafting.value = true
   try {
-    await api.put(`/agreements/${id.value}`, payload())
+    await api.put(`/agreements/${id.value}`, payload(), { version: agreement.value?.updated_at })
     const res = await api.post(`/agreements/${id.value}/draft`, templateId.value ? { template_id: Number(templateId.value) } : {})
     setFrom(res.data)
     toast.push('Draft generated — review every clause before signing', 'success')
@@ -117,7 +117,7 @@ async function draft () {
 
 async function sign () {
   confirmSign.value = false
-  await api.put(`/agreements/${id.value}`, payload())
+  await api.put(`/agreements/${id.value}`, payload(), { version: agreement.value?.updated_at })
   const res = await api.post(`/agreements/${id.value}/sign`, {})
   setFrom(res.data)
   toast.push('Agreement recorded as signed', 'success')
@@ -183,7 +183,7 @@ async function uploadSignedCopy (event) {
 
     <div class="card">
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="lg:col-span-2"><label class="label">Title</label><input v-model="title" class="input" :disabled="signed" placeholder="Service agreement — name" /></div>
+        <div class="lg:col-span-2"><label class="label">Title</label><input dir="auto" v-model="title" class="input" :disabled="signed" placeholder="Service agreement — name" /></div>
         <div>
           <label class="label">Participant</label>
           <select v-model="clientId" class="input" :disabled="!!id">

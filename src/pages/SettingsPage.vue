@@ -165,9 +165,9 @@ async function testAi () {
           <p v-if="!aiStatus.configured" class="text-sm text-warning">Not configured. Add an Anthropic API key to the server environment to enable AI drafting.</p>
           <label class="flex items-center gap-2 text-sm"><input v-model="settings.claude_enabled" type="checkbox" :true-value="1" :false-value="0" :disabled="!aiStatus.configured" class="accent-accent" /> Enable AI drafting (shift notes, reports, agreements, grounded Q&amp;A)</label>
           <div class="grid sm:grid-cols-2 gap-4">
-            <div><label class="label">Cheap model (notes, condensing)</label><input v-model="settings.claude_model_cheap" class="input font-mono text-xs" /></div>
-            <div><label class="label">Quality model (agreements, reports)</label><input v-model="settings.claude_model_quality" class="input font-mono text-xs" /></div>
-            <div class="sm:col-span-2"><label class="label">Writing tone</label><input v-model="settings.ai_tone" class="input" /></div>
+            <div><label class="label">Cheap model (notes, condensing)</label><input dir="auto" v-model="settings.claude_model_cheap" class="input font-mono text-xs" /></div>
+            <div><label class="label">Quality model (agreements, reports)</label><input dir="auto" v-model="settings.claude_model_quality" class="input font-mono text-xs" /></div>
+            <div class="sm:col-span-2"><label class="label">Writing tone</label><input dir="auto" v-model="settings.ai_tone" class="input" /></div>
           </div>
           <p v-if="aiTestResult" :class="aiTestResult.ok ? 'text-success text-sm' : 'text-danger text-sm'">
             <template v-if="aiTestResult.ok">Connection OK — model “{{ aiTestResult.model }}” reachable.</template>

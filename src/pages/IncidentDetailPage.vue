@@ -6,6 +6,7 @@ import { useToastStore } from '../stores/toast.js'
 import { useAuthStore } from '../stores/auth.js'
 import StatusBadge from '../components/StatusBadge.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import { today } from '../utils/time.js'
 
 const api = useApi()
 const route = useRoute()
@@ -39,7 +40,7 @@ const STATUSES = ['open', 'in_progress', 'closed']
 
 const blank = () => ({
   client_id: route.query.client ? Number(route.query.client) : null,
-  reference_no: '', incident_date: new Date().toISOString().slice(0, 10), incident_time: '',
+  reference_no: '', incident_date: today(), incident_time: '',
   location: '', incident_type: 'other', severity: 'minor', reportable: 0, reportable_category: '',
   description: '', immediate_actions: '', injuries: '', persons_involved: '', witnesses: '',
   contributing_factors: '', reported_to_ndis: 0, reported_to_ndis_date: '', notified_parties: '',
@@ -56,7 +57,11 @@ onMounted(async () => {
   }
 })
 
+// The loaded record's updated_at, for the stale-edit check on save.
+const version = ref(null)
+
 function hydrate (i) {
+  version.value = i.updated_at ?? null
   for (const k of Object.keys(form)) form[k] = i[k] ?? (typeof form[k] === 'number' ? 0 : '')
   form.reportable = i.reportable ? 1 : 0
   form.reported_to_ndis = i.reported_to_ndis ? 1 : 0
@@ -85,7 +90,7 @@ async function save () {
   try {
     const payload = buildPayload()
     let res
-    if (id.value) res = await api.put(`/incidents/${id.value}`, payload)
+    if (id.value) res = await api.put(`/incidents/${id.value}`, payload, { version: version.value })
     else res = await api.post('/incidents', payload)
     toast.push('Incident report saved', 'success')
     if (!id.value) router.replace(`/incidents/${res.data.id}`)
@@ -137,9 +142,9 @@ async function remove () {
         <div class="grid sm:grid-cols-3 gap-3">
           <div><label class="label">Date *</label><input v-model="form.incident_date" type="date" class="input" required /></div>
           <div><label class="label">Time</label><input v-model="form.incident_time" type="time" class="input" /></div>
-          <div><label class="label">Reference no.</label><input v-model="form.reference_no" class="input" placeholder="optional" /></div>
+          <div><label class="label">Reference no.</label><input dir="auto" v-model="form.reference_no" class="input" placeholder="optional" /></div>
         </div>
-        <div><label class="label">Location</label><input v-model="form.location" class="input" /></div>
+        <div><label class="label">Location</label><input dir="auto" v-model="form.location" class="input" /></div>
         <div class="grid sm:grid-cols-2 gap-3">
           <div>
             <label class="label">Type</label>
@@ -183,15 +188,15 @@ async function remove () {
 
       <div class="card space-y-3">
         <h3 class="font-semibold">What happened</h3>
-        <div><label class="label">Description</label><textarea v-model="form.description" class="input" rows="4" placeholder="Factual account of what occurred" /></div>
-        <div><label class="label">Injuries / harm</label><textarea v-model="form.injuries" class="input" rows="2" /></div>
+        <div><label class="label">Description</label><textarea dir="auto" v-model="form.description" class="input" rows="4" placeholder="Factual account of what occurred" /></div>
+        <div><label class="label">Injuries / harm</label><textarea dir="auto" v-model="form.injuries" class="input" rows="2" /></div>
         <div class="grid sm:grid-cols-2 gap-3">
-          <div><label class="label">Persons involved</label><textarea v-model="form.persons_involved" class="input" rows="2" /></div>
-          <div><label class="label">Witnesses</label><textarea v-model="form.witnesses" class="input" rows="2" /></div>
+          <div><label class="label">Persons involved</label><textarea dir="auto" v-model="form.persons_involved" class="input" rows="2" /></div>
+          <div><label class="label">Witnesses</label><textarea dir="auto" v-model="form.witnesses" class="input" rows="2" /></div>
         </div>
-        <div><label class="label">Immediate actions taken</label><textarea v-model="form.immediate_actions" class="input" rows="3" /></div>
-        <div><label class="label">Contributing factors</label><textarea v-model="form.contributing_factors" class="input" rows="2" /></div>
-        <div><label class="label">Parties notified (family/guardian, plan manager, supervisor…)</label><textarea v-model="form.notified_parties" class="input" rows="2" /></div>
+        <div><label class="label">Immediate actions taken</label><textarea dir="auto" v-model="form.immediate_actions" class="input" rows="3" /></div>
+        <div><label class="label">Contributing factors</label><textarea dir="auto" v-model="form.contributing_factors" class="input" rows="2" /></div>
+        <div><label class="label">Parties notified (family/guardian, plan manager, supervisor…)</label><textarea dir="auto" v-model="form.notified_parties" class="input" rows="2" /></div>
       </div>
 
       <div class="card space-y-3">
@@ -205,7 +210,7 @@ async function remove () {
           </div>
           <div><label class="label">Follow-up due</label><input v-model="form.follow_up_due_date" type="date" class="input" /></div>
         </div>
-        <div><label class="label">Follow-up actions</label><textarea v-model="form.follow_up_actions" class="input" rows="3" /></div>
+        <div><label class="label">Follow-up actions</label><textarea dir="auto" v-model="form.follow_up_actions" class="input" rows="3" /></div>
       </div>
 
       <div class="flex gap-2">

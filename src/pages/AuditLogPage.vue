@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import { useActivityFormat } from '../composables/useActivityFormat.js'
+import { formatDateTime } from '../utils/time.js'
 
 const api = useApi()
 const { parseDetails, humanizeField, formatValue, changesOf, extraDetails, actionColors } = useActivityFormat()
@@ -93,7 +94,7 @@ function changePage (delta) {
       </div>
       <div>
         <label class="label">Entity ID</label>
-        <input v-model="filters.entity_id" class="input" inputmode="numeric" placeholder="any" />
+        <input dir="auto" v-model="filters.entity_id" class="input" inputmode="numeric" placeholder="any" />
       </div>
       <div>
         <label class="label">From</label>
@@ -122,7 +123,7 @@ function changePage (delta) {
         </thead>
         <tbody>
           <tr v-for="r in rows" :key="r.id" class="border-b border-fg/5 align-top">
-            <td class="py-2 pr-4 whitespace-nowrap text-mid">{{ new Date(r.created_at).toLocaleString() }}</td>
+            <td class="py-2 pr-4 whitespace-nowrap text-mid">{{ formatDateTime(r.created_at) }}</td>
             <td class="py-2 pr-4 whitespace-nowrap font-medium" :class="actionColors[r.action] || 'text-mid'">{{ r.action }}</td>
             <td class="py-2 pr-4 whitespace-nowrap">{{ r.entity_type }}<template v-if="r.entity_id"> #{{ r.entity_id }}</template></td>
             <td class="py-2 pr-4 whitespace-nowrap">{{ r.user_name || '—' }}</td>

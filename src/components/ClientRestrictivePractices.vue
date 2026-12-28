@@ -3,6 +3,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
 import ConfirmDialog from './ConfirmDialog.vue'
+import { today } from '../utils/time.js'
 
 const props = defineProps({
   clientId: { type: [String, Number], required: true },
@@ -16,13 +17,15 @@ const toast = useToastStore()
 
 const records = ref([])
 const showNew = ref(false)
+// True while a save runs, so the Save button cannot send it twice.
+const saving = ref(false)
 const editingId = ref(null)
 const pendingDelete = ref(null)
 
 const TYPES = ['chemical', 'physical', 'mechanical', 'environmental', 'seclusion']
 
 const blank = () => ({
-  practice_type: 'environmental', used_at_date: new Date().toISOString().slice(0, 10), used_at_time: '',
+  practice_type: 'environmental', used_at_date: today(), used_at_time: '',
   duration_minutes: '', authorised: 0, authorisation_ref: '', reported_to_commission: 0,
   description: '', antecedent: '', alternatives_tried: '', outcome: ''
 })
@@ -69,6 +72,7 @@ function payload () {
 }
 
 async function save () {
+  saving.value = true
   try {
     if (editingId.value) await api.put(`/clients/${props.clientId}/restrictive-practices/${editingId.value}`, payload())
     else await api.post(`/clients/${props.clientId}/restrictive-practices`, payload())
@@ -76,7 +80,9 @@ async function save () {
     showNew.value = false
     editingId.value = null
     await load()
-  } catch { /* toast via interceptor */ }
+  } catch { /* toast via interceptor */ } finally {
+    saving.value = false
+  }
 }
 
 function confirmDelete (r) { pendingDelete.value = r }
@@ -113,7 +119,7 @@ async function doDelete () {
       </div>
       <div class="grid sm:grid-cols-2 gap-3">
         <div><label class="label">Duration (minutes)</label><input v-model="form.duration_minutes" type="number" min="0" class="input" /></div>
-        <div><label class="label">Authorisation reference (BSP)</label><input v-model="form.authorisation_ref" class="input" /></div>
+        <div><label class="label">Authorisation reference (BSP)</label><input dir="auto" v-model="form.authorisation_ref" class="input" /></div>
       </div>
       <div class="grid sm:grid-cols-2 gap-3">
         <label class="flex items-center gap-2 text-sm">
@@ -123,13 +129,13 @@ async function doDelete () {
           <input v-model="form.reported_to_commission" type="checkbox" :true-value="1" :false-value="0" class="rounded" /> Reported to NDIS Commission
         </label>
       </div>
-      <div><label class="label">What was done</label><textarea v-model="form.description" class="input" rows="2" /></div>
-      <div><label class="label">Antecedent (trigger / behaviour)</label><textarea v-model="form.antecedent" class="input" rows="2" /></div>
-      <div><label class="label">Alternatives tried first</label><textarea v-model="form.alternatives_tried" class="input" rows="2" /></div>
-      <div><label class="label">Outcome</label><textarea v-model="form.outcome" class="input" rows="2" /></div>
+      <div><label class="label">What was done</label><textarea dir="auto" v-model="form.description" class="input" rows="2" /></div>
+      <div><label class="label">Antecedent (trigger / behaviour)</label><textarea dir="auto" v-model="form.antecedent" class="input" rows="2" /></div>
+      <div><label class="label">Alternatives tried first</label><textarea dir="auto" v-model="form.alternatives_tried" class="input" rows="2" /></div>
+      <div><label class="label">Outcome</label><textarea dir="auto" v-model="form.outcome" class="input" rows="2" /></div>
       <p v-if="!form.authorised" class="text-xs text-warning">An unauthorised restrictive practice is a reportable incident — record a matching incident report.</p>
       <div class="flex gap-2">
-        <button class="btn-primary" type="submit">Save</button>
+        <button class="btn-primary" type="submit" :disabled="saving">{{ saving ? 'Saving…' : 'Save' }}</button>
         <button class="btn-ghost" type="button" @click="showNew = false">Cancel</button>
       </div>
     </form>

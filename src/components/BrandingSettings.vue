@@ -36,11 +36,11 @@ async function uploadLogo (event) {
     <h3 class="font-semibold">Branding & business details</h3>
     <p class="text-xs text-mid">These appear on generated service agreements and reports.</p>
     <div class="grid sm:grid-cols-2 gap-4">
-      <div><label class="label">Business name</label><input v-model="settings.business_name" class="input" /></div>
-      <div><label class="label">ABN</label><input v-model="settings.abn" class="input" /></div>
-      <div><label class="label">Phone</label><input v-model="settings.business_phone" class="input" /></div>
-      <div><label class="label">Email</label><input v-model="settings.business_email" class="input" /></div>
-      <div class="sm:col-span-2"><label class="label">Address</label><input v-model="settings.business_address" class="input" /></div>
+      <div><label class="label">Business name</label><input dir="auto" v-model="settings.business_name" class="input" /></div>
+      <div><label class="label">ABN</label><input dir="auto" v-model="settings.abn" class="input" /></div>
+      <div><label class="label">Phone</label><input dir="auto" v-model="settings.business_phone" class="input" /></div>
+      <div><label class="label">Email</label><input dir="auto" v-model="settings.business_email" class="input" /></div>
+      <div class="sm:col-span-2"><label class="label">Address</label><input dir="auto" v-model="settings.business_address" class="input" /></div>
       <div><label class="label">Primary colour</label><input v-model="settings.brand_primary_color" type="color" class="input h-10" /></div>
       <div><label class="label">Accent colour</label><input v-model="settings.brand_accent_color" type="color" class="input h-10" /></div>
     </div>

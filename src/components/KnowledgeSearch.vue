@@ -43,7 +43,7 @@ async function run () {
       <button v-if="aiActive" class="btn-ghost text-xs" :class="mode === 'ask' ? 'is-selected' : ''" @click="mode = 'ask'">Ask (Claude, grounded)</button>
     </div>
     <form class="flex gap-2" @submit.prevent="run">
-      <input v-model="q" class="input" :placeholder="mode === 'ask' ? 'Ask a question about your NDIS documents…' : 'Search guidelines and policies…'" />
+      <input dir="auto" v-model="q" class="input" :placeholder="mode === 'ask' ? 'Ask a question about your NDIS documents…' : 'Search guidelines and policies…'" />
       <button class="btn-primary shrink-0" :disabled="busy">{{ busy ? 'Working…' : (mode === 'ask' ? 'Ask' : 'Search') }}</button>
     </form>
     <p v-if="mode === 'ask'" class="text-xs text-mid">Only the top matching excerpts are sent to Claude; answers cite document and page.</p>

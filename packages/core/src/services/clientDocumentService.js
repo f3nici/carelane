@@ -13,7 +13,8 @@ export function createClientDocumentService (ctx, services) {
   const { clientDisplayName } = services.client
 
   const now = () => new Date(ctx.now()).toISOString()
-  const today = () => new Date(ctx.now()).toISOString().slice(0, 10)
+  // Today in the app's time zone, not UTC (a Perth morning is still yesterday in UTC).
+  const today = () => services.settings.today()
 
   const SOURCE_TYPES = new Set(['agreement', 'report', 'upload'])
 
@@ -48,7 +49,7 @@ export function createClientDocumentService (ctx, services) {
     if (!expiryDate) return null
     const d = today()
     if (expiryDate < d) return 'expired'
-    const soon = new Date(Date.now() + withinDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const soon = services.settings.today(withinDays)
     return expiryDate <= soon ? 'expiring' : 'ok'
   }
 
@@ -141,7 +142,7 @@ export function createClientDocumentService (ctx, services) {
    * @returns {object[]}
    */
   function listExpiringDocuments (withinDays = 90, clientIds) {
-    const soon = new Date(Date.now() + withinDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const soon = services.settings.today(withinDays)
     const where = ['d.deleted_at IS NULL AND c.deleted_at IS NULL AND d.acknowledged_at IS NULL AND d.expiry_date IS NOT NULL AND d.expiry_date <= ?']
     const params = [soon]
     applyClientScope(where, params, 'd.client_id', clientIds)
@@ -165,7 +166,7 @@ export function createClientDocumentService (ctx, services) {
    * @param {number[]} [clientIds] restrict to these participants (worker scope)
    */
   function countExpiringDocuments (withinDays = 90, clientIds) {
-    const soon = new Date(Date.now() + withinDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    const soon = services.settings.today(withinDays)
     const where = ['d.deleted_at IS NULL AND c.deleted_at IS NULL AND d.acknowledged_at IS NULL AND d.expiry_date IS NOT NULL AND d.expiry_date <= ?']
     const params = [soon]
     applyClientScope(where, params, 'd.client_id', clientIds)

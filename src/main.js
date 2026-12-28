@@ -3,6 +3,10 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router/index.js'
 import './assets/main.css'
+import { onWritesChange } from './composables/inflight.js'
+
+// Mark the page while a save runs: the CSS shows it and holds the main buttons.
+onWritesChange(busy => document.documentElement.toggleAttribute('data-saving', busy))
 
 createApp(App)
   .use(createPinia())

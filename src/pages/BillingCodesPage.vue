@@ -88,9 +88,9 @@ async function deactivate (id) {
     <div v-if="editing" class="card space-y-3">
       <h3 class="font-semibold">{{ editing.id ? 'Edit' : 'New' }} support item</h3>
       <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div><label class="label">Code</label><input v-model="editing.code" class="input font-mono" /></div>
-        <div class="lg:col-span-2"><label class="label">Name</label><input v-model="editing.name" class="input" /></div>
-        <div><label class="label">Category</label><input v-model="editing.support_category" class="input" /></div>
+        <div><label class="label">Code</label><input dir="auto" v-model="editing.code" class="input font-mono" /></div>
+        <div class="lg:col-span-2"><label class="label">Name</label><input dir="auto" v-model="editing.name" class="input" /></div>
+        <div><label class="label">Category</label><input dir="auto" v-model="editing.support_category" class="input" /></div>
         <div>
           <label class="label">Unit</label>
           <select v-model="editing.unit" class="input"><option v-for="u in ['H', 'E', 'D', 'WK', 'MON']" :key="u" :value="u">{{ u }}</option></select>
@@ -106,7 +106,7 @@ async function deactivate (id) {
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-      <input v-model="q" class="input max-w-md" placeholder="Search code, name or category…" />
+      <input dir="auto" v-model="q" class="input max-w-md" placeholder="Search code, name or category…" />
       <label class="flex items-center gap-2 text-sm"><input v-model="showExpired" type="checkbox" class="accent-primary" /> Show expired codes</label>
     </div>
 

@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useApi } from '../composables/useApi.js'
 import { useToastStore } from '../stores/toast.js'
+import { formatDateTime } from '../utils/time.js'
 
 const api = useApi()
 const toast = useToastStore()
@@ -81,11 +82,11 @@ async function clearError () {
         </div>
         <div class="flex justify-between gap-3">
           <span class="text-mid">Last invoice</span>
-          <span>{{ status.last_invoice_at ? new Date(status.last_invoice_at).toLocaleString() : 'never' }}</span>
+          <span>{{ status.last_invoice_at ? formatDateTime(status.last_invoice_at) : 'never' }}</span>
         </div>
         <div v-if="status.last_error" class="flex items-start justify-between gap-2">
           <p class="text-danger">
-            Last error{{ status.last_error.at ? ' (' + new Date(status.last_error.at).toLocaleString() + ')' : '' }}:
+            Last error{{ status.last_error.at ? ' (' + formatDateTime(status.last_error.at) + ')' : '' }}:
             {{ status.last_error.error || 'unknown' }}
           </p>
           <button class="btn-ghost text-xs shrink-0" :disabled="busy" @click="clearError">Clear</button>
@@ -100,12 +101,12 @@ async function clearError () {
 
       <label class="flex items-center gap-2 text-sm"><input v-model="status.enabled" type="checkbox" class="accent-accent" /> Enable creating Square invoices from shifts</label>
       <div class="grid sm:grid-cols-2 gap-4">
-        <div><label class="label">Location ID</label><input v-model="status.location_id" class="input font-mono text-xs" placeholder="auto-detected on test" /></div>
-        <div><label class="label">Currency</label><input v-model="status.currency" class="input" placeholder="AUD" /></div>
+        <div><label class="label">Location ID</label><input dir="auto" v-model="status.location_id" class="input font-mono text-xs" placeholder="auto-detected on test" /></div>
+        <div><label class="label">Currency</label><input dir="auto" v-model="status.currency" class="input" placeholder="AUD" /></div>
       </div>
       <div>
         <label class="label" for="square-invoice-message">Invoice message</label>
-        <textarea
+        <textarea dir="auto"
           id="square-invoice-message"
           v-model="status.invoice_message"
           class="input"
